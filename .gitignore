@@ -1,0 +1,27 @@
+# Maven compiled files
+target/
+
+# IDE settings
+nbproject/private/
+.idea/
+.vscode/
+
+# NetBeans temporary and backup files
+.LCK*
+*~
+
+# Compiled Java files
+*.class
+
+# Private API keys
+config.txt
+.env
+
+# Personal financial data
+data/
+reports/
+ai_log.txt
+
+# Operating system files
+.DS_Store
+Thumbs.db
