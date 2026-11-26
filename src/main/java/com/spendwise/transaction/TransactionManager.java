@@ -14,133 +14,87 @@ import com.spendwise.exception.InvalidTransactionException;
  */
 public class TransactionManager {
     
-    private final Transaction[] transactions =
-            new Transaction[1000];
-    
+    private final Transaction[] transactions = new Transaction[1000];
     private int transactionCount = 0;
     private int nextId = 1;
-    
-    private final String[] expenseCategories = {
-        "Food",
-        "Transport",
-        "Shopping",
-        "Entertainment",
-        "Others"
-    };
-    
-    private final String[] incomeCategories = {
-        "Allowance",
-        "Salary",
-        "Scholarship",
-        "Gift",
-        "Others"
-    };
-    
+
+    private final String[] expenseCategories = {"Food", "Transport", "Shopping", "Entertainment", "Others"};
+    private final String[] incomeCategories = {"Allowance", "Salary", "Scholarship", "Gift", "Others"};
+
     // Creates a transaction after validating its information.
-    private Transaction createTransaction(
-            int id,
-            String type,
-            LocalDate date,
-            String category,
-            double amount,
-            String description)
-            throws InvalidTransactionException {
-        
+    private Transaction createTransaction(int id, String type, LocalDate date, String category, double amount, String description) throws InvalidTransactionException {
+
         // Validate amount
-        if(!Double.isFinite(amount) || amount <= 0){
+        if (!Double.isFinite(amount) || amount <= 0) {
             throw new InvalidTransactionException("Amount must be greater than zero.");
         }
-        
+
         // Validate date
-        if(date == null || date.isAfter(LocalDate.now())){
+        if (date == null || date.isAfter(LocalDate.now())) {
             throw new InvalidTransactionException("Transaction date is invalid.");
         }
-        
+
         // Validate transaction type
-        if(!"INCOME".equalsIgnoreCase(type) 
-                && !"EXPENSE".equalsIgnoreCase(type)){
+        if (!"INCOME".equalsIgnoreCase(type) && !"EXPENSE".equalsIgnoreCase(type)) {
             throw new InvalidTransactionException("Invalid transaction type.");
         }
-        
+
         // Select the appropriate categories
         String[] categories;
-        
-        if ("INCOME".equalsIgnoreCase(type)){
+
+        if ("INCOME".equalsIgnoreCase(type)) {
             categories = incomeCategories;
-        }else{
+        } else {
             categories = expenseCategories;
         }
-        
+
         // Validate category
         String validCategory = null;
-        
-        for (int i = 0; i < categories.length; i++){
-            
-            if (categories[i].equalsIgnoreCase(category)){
+
+        for (int i = 0; i < categories.length; i++) {
+            if (categories[i].equalsIgnoreCase(category)) {
                 validCategory = categories[i];
                 break;
             }
         }
-        
-        if (validCategory == null){
+
+        if (validCategory == null) {
             throw new InvalidTransactionException("Invalid transaction category.");
         }
-        
+
         // Prevent invalid text file formatting
-        if (description == null
-                || description.contains("|")
-                || description.contains("\n")
-                || description.contains("\r")){
-            
+        if (description == null || description.contains("|") || description.contains("\n") || description.contains("\r")) {
             throw new InvalidTransactionException("Invalid transaction description.");
         }
-        
+
         // Create appropriate subclass
-        if ("INCOME". equalsIgnoreCase(type)){
-            
-            return new Income(
-            id, date, validCategory,
-            amount, description);
-            
-        }else{
-            
-            return new Expense(
-            id, date, validCategory,
-            amount, description);
+        if ("INCOME".equalsIgnoreCase(type)) {
+            return new Income(id, date, validCategory, amount, description);
+        } else {
+            return new Expense(id, date, validCategory, amount, description);
         }
     }
-    
+
     // CREATE: Add a new transaction.
-    public Transaction addTransaction(
-            String type,
-            LocalDate date,
-            String category,
-            double amount,
-            String description)
-            throws InvalidTransactionException{
-                
-        if(transactionCount >= transactions.length){
+    public Transaction addTransaction(String type, LocalDate date, String category, double amount, String description) throws InvalidTransactionException {
+
+        if (transactionCount >= transactions.length) {
             throw new InvalidTransactionException("Transaction storage is full.");
         }
-                
-        Transaction transaction = createTransaction(
-            nextId, type, date, category,
-                amount, description
-        );
+
+        Transaction transaction = createTransaction(nextId, type, date, category, amount, description);
 
         transactions[transactionCount] = transaction;
-
         transactionCount++;
         nextId++;
 
         return transaction;
     }
-            
+
     // READ: Find a transaction by its ID.
     public Transaction findTransactionById(int id) {
 
         for (int i = 0; i < transactionCount; i++) {
-
             if (transactions[i].getId() == id) {
                 return transactions[i];
             }
@@ -152,8 +106,7 @@ public class TransactionManager {
     // READ: Return all active transactions.
     public Transaction[] getTransactions() {
 
-        Transaction[] result =
-                new Transaction[transactionCount];
+        Transaction[] result = new Transaction[transactionCount];
 
         for (int i = 0; i < transactionCount; i++) {
             result[i] = transactions[i];
@@ -168,24 +121,11 @@ public class TransactionManager {
     }
 
     // UPDATE: Edit an existing transaction.
-    public void editTransaction(
-            int id,
-            String type,
-            LocalDate date,
-            String category,
-            double amount,
-            String description)
-            throws InvalidTransactionException {
+    public void editTransaction(int id, String type, LocalDate date, String category, double amount, String description) throws InvalidTransactionException {
 
         for (int i = 0; i < transactionCount; i++) {
-
             if (transactions[i].getId() == id) {
-
-                transactions[i] = createTransaction(
-                    id, type, date, category,
-                    amount, description
-                );
-
+                transactions[i] = createTransaction(id, type, date, category, amount, description);
                 return;
             }
         }
@@ -194,18 +134,13 @@ public class TransactionManager {
     }
 
     // DELETE: Remove a transaction from the array.
-    public void deleteTransaction(int id)
-            throws InvalidTransactionException {
+    public void deleteTransaction(int id) throws InvalidTransactionException {
 
         for (int i = 0; i < transactionCount; i++) {
-
             if (transactions[i].getId() == id) {
 
                 // Shift remaining elements to the left
-                for (int j = i;
-                         j < transactionCount - 1;
-                         j++) {
-
+                for (int j = i; j < transactionCount - 1; j++) {
                     transactions[j] = transactions[j + 1];
                 }
 
@@ -227,7 +162,6 @@ public class TransactionManager {
         double total = 0;
 
         for (int i = 0; i < transactionCount; i++) {
-
             if (transactions[i] instanceof Income) {
                 total += transactions[i].getAmount();
             }
@@ -242,7 +176,6 @@ public class TransactionManager {
         double total = 0;
 
         for (int i = 0; i < transactionCount; i++) {
-
             if (transactions[i] instanceof Expense) {
                 total += transactions[i].getAmount();
             }
@@ -269,13 +202,9 @@ public class TransactionManager {
         double total = 0;
 
         for (int i = 0; i < transactionCount; i++) {
-
             Transaction t = transactions[i];
 
-            if (t instanceof Income
-                    && YearMonth.from(t.getDate())
-                                .equals(month)) {
-
+            if (t instanceof Income && YearMonth.from(t.getDate()).equals(month)) {
                 total += t.getAmount();
             }
         }
@@ -289,13 +218,9 @@ public class TransactionManager {
         double total = 0;
 
         for (int i = 0; i < transactionCount; i++) {
-
             Transaction t = transactions[i];
 
-            if (t instanceof Expense
-                    && YearMonth.from(t.getDate())
-                                .equals(month)) {
-
+            if (t instanceof Expense && YearMonth.from(t.getDate()).equals(month)) {
                 total += t.getAmount();
             }
         }
@@ -304,20 +229,15 @@ public class TransactionManager {
     }
 
     // Calculate category expenses for a selected month.
-    public double getTotalExpensesByCategory(
-            String category, YearMonth month) {
+    public double getTotalExpensesByCategory(String category, YearMonth month) {
 
         double total = 0;
 
         for (int i = 0; i < transactionCount; i++) {
-
             Transaction t = transactions[i];
 
-            if (t instanceof Expense
-                    && t.getCategory().equalsIgnoreCase(category)
-                    && YearMonth.from(t.getDate())
-                                .equals(month)) {
-
+            if (t instanceof Expense && t.getCategory().equalsIgnoreCase(category) 
+                && YearMonth.from(t.getDate()).equals(month)) {
                 total += t.getAmount();
             }
         }
@@ -329,10 +249,7 @@ public class TransactionManager {
     public double getAverageDailySpending() {
 
         LocalDate today = LocalDate.now();
-
-        double monthlyExpenses =
-                getMonthlyExpenses(YearMonth.from(today));
-
+        double monthlyExpenses = getMonthlyExpenses(YearMonth.from(today));
         int elapsedDays = today.getDayOfMonth();
 
         return monthlyExpenses / elapsedDays;
@@ -354,26 +271,13 @@ public class TransactionManager {
     }
 
     // Restore saved transactions without changing their IDs.
-    void restoreTransaction(
-            int id,
-            String type,
-            LocalDate date,
-            String category,
-            double amount,
-            String description)
-            throws InvalidTransactionException {
+    void restoreTransaction(int id, String type, LocalDate date, String category, double amount, String description) throws InvalidTransactionException {
 
-        if (id <= 0
-                || findTransactionById(id) != null
-                || transactionCount >= transactions.length) {
-
+        if (id <= 0 || findTransactionById(id) != null || transactionCount >= transactions.length) {
             throw new InvalidTransactionException("Invalid saved transaction.");
         }
 
-        Transaction transaction = createTransaction(
-            id, type, date, category,
-            amount, description
-        );
+        Transaction transaction = createTransaction(id, type, date, category, amount, description);
 
         transactions[transactionCount] = transaction;
         transactionCount++;
@@ -382,15 +286,12 @@ public class TransactionManager {
     }
 
     // Restore the next available transaction ID.
-    void restoreNextId(int savedNextId)
-            throws InvalidTransactionException {
+    void restoreNextId(int savedNextId) throws InvalidTransactionException {
 
         if (savedNextId < nextId) {
-
             throw new InvalidTransactionException("Invalid saved transaction ID.");
         }
 
         nextId = savedNextId;
     }
-    
 }
