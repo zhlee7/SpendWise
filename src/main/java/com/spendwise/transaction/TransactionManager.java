@@ -91,7 +91,7 @@ public class TransactionManager {
         return transaction;
     }
 
-    // READ: Find a transaction by its ID.
+    // READ: Find a transaction by its ID
     public Transaction findTransactionById(int id) {
 
         for (int i = 0; i < transactionCount; i++) {
@@ -115,12 +115,12 @@ public class TransactionManager {
         return result;
     }
 
-    // Returns the number of stored transactions.
+    // Returns the number of stored transactions
     public int getTransactionCount() {
         return transactionCount;
     }
 
-    // UPDATE: Edit an existing transaction.
+    // UPDATE: Edit an existing transaction
     public void editTransaction(int id, String type, LocalDate date, String category, double amount, String description) throws InvalidTransactionException {
 
         for (int i = 0; i < transactionCount; i++) {
@@ -212,7 +212,7 @@ public class TransactionManager {
         return total;
     }
 
-    // Calculate expenses for a selected month.
+    // Calculate expenses for a selected month
     public double getMonthlyExpenses(YearMonth month) {
 
         double total = 0;
@@ -228,7 +228,7 @@ public class TransactionManager {
         return total;
     }
 
-    // Calculate category expenses for a selected month.
+    // Calculate category expenses for a selected month
     public double getTotalExpensesByCategory(String category, YearMonth month) {
 
         double total = 0;
@@ -245,7 +245,7 @@ public class TransactionManager {
         return total;
     }
 
-    // Calculate average daily expenses for the current month.
+    // Calculate average daily expenses for the current month
     public double getAverageDailySpending() {
 
         LocalDate today = LocalDate.now();
@@ -265,12 +265,12 @@ public class TransactionManager {
         return incomeCategories.clone();
     }
 
-    // Used by TransactionFileStore.
+    // Used by TransactionFileStore
     int getNextId() {
         return nextId;
     }
 
-    // Restore saved transactions without changing their IDs.
+    // Restore saved transactions without changing their IDs
     void restoreTransaction(int id, String type, LocalDate date, String category, double amount, String description) throws InvalidTransactionException {
 
         if (id <= 0 || findTransactionById(id) != null || transactionCount >= transactions.length) {
@@ -285,7 +285,7 @@ public class TransactionManager {
         nextId = Math.max(nextId, id + 1);
     }
 
-    // Restore the next available transaction ID.
+    // Restore the next available transaction ID
     void restoreNextId(int savedNextId) throws InvalidTransactionException {
 
         if (savedNextId < nextId) {

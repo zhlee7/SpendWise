@@ -13,21 +13,21 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import com.spendwise.exception.InvalidTransactionException;
 /**
- * Saves and loads transaction data using a text file.
+ * Saves and loads transaction data using a text file
  * @author ziaho
  */
 public class TransactionFileStore {
     private final Path path = Path.of("data", "transactions.txt");
 
-    // Save transaction records to a text file.
+    // Save transaction records to a text file
     public void save(TransactionManager manager) throws IOException {
 
-        // Create the data folder if it does not exist.
+        // Create the data folder if it does not exist
         Files.createDirectories(path.getParent());
 
         Path tempPath = path.resolveSibling("transactions.tmp");
 
-        // Write to a temporary file first.
+        // Write to a temporary file first
         try (BufferedWriter writer = Files.newBufferedWriter(tempPath)) {
 
             writer.write("NEXT_ID|" + manager.getNextId());
@@ -43,16 +43,16 @@ public class TransactionFileStore {
             }
         }
 
-        // Replace the old file after writing successfully.
+        // Replace the old file after writing successfully
         Files.move(tempPath, path, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    // Load transaction records from a text file.
+    // Load transaction records from a text file
     public TransactionManager load() throws IOException {
 
         TransactionManager manager = new TransactionManager();
 
-        // Return an empty manager if no saved file exists.
+        // Return an empty manager if no saved file exists
         if (!Files.exists(path)) {
             return manager;
         }
@@ -69,7 +69,7 @@ public class TransactionFileStore {
 
             String line;
 
-            // Read each transaction line.
+            // Read each transaction line
             while ((line = reader.readLine()) != null) {
 
                 String[] parts = line.split("\\|", -1);

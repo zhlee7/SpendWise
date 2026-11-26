@@ -7,7 +7,7 @@ package com.spendwise.transaction;
 import java.time.LocalDate;
 
 /**
- * Abstract parent class for income an expense transactions.
+ * Abstract parent class for income an expense transactions
  * @author ziaho
  */
 public abstract class Transaction {
