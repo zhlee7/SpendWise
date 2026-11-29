@@ -21,6 +21,7 @@ public class BudgetManager {
     private final FinancialSettings settings;
     private final Budget[] budgets = new Budget[1000];
     private int budgetCount = 0;
+    private YearMonth lastPreparedMonth;
 
     public BudgetManager(TransactionManager transactionManager, FinancialSettings settings) {
         this.transactionManager = transactionManager;
@@ -106,6 +107,133 @@ public class BudgetManager {
 
     public int getBudgetCount() {
         return budgetCount;
+    }
+
+    // Save this month together with the budget records
+    public YearMonth getLastPreparedMonth() {
+        return lastPreparedMonth;
+    }
+
+    // Restore the saved month after loading transactions and budgets
+    public void restoreLastPreparedMonth(YearMonth month) throws InvalidBudgetException {
+        validateMonth(month);
+        if (month.isAfter(YearMonth.now())) {
+            throw new InvalidBudgetException("Cannot restore a future rollover month.");
+        }
+        if (lastPreparedMonth != null && !lastPreparedMonth.equals(month)) {
+            throw new InvalidBudgetException("The rollover month has already been prepared.");
+        }
+        lastPreparedMonth = month;
+    }
+
+    // Prepare the current month when the application starts or the month changes
+    public boolean prepareCurrentMonth() throws InvalidBudgetException {
+        return prepareMonth(YearMonth.now());
+    }
+
+    // Prepare each missing month in order so unused funds can accumulate
+    public boolean prepareMonth(YearMonth month) throws InvalidBudgetException {
+        validateMonth(month);
+        if (month.isAfter(YearMonth.now())) {
+            throw new InvalidBudgetException("Cannot roll over a month that has not started.");
+        }
+        if (lastPreparedMonth != null && !month.isAfter(lastPreparedMonth)) {
+            return false;
+        }
+
+        if (lastPreparedMonth == null) {
+            // The earliest existing month is the starting point, not a rollover target
+            lastPreparedMonth = findNextBudgetMonth(null, month);
+            if (lastPreparedMonth == null) {
+                lastPreparedMonth = month;
+            }
+        }
+
+        while (lastPreparedMonth.isBefore(month)) {
+            if (!hasBudgets(lastPreparedMonth)) {
+                // Skip empty months instead of creating budgets from nothing
+                YearMonth next = findNextBudgetMonth(lastPreparedMonth, month);
+                lastPreparedMonth = next == null ? month : next;
+            } else {
+                YearMonth next = lastPreparedMonth.plusMonths(1);
+                prepareNextMonth(lastPreparedMonth, next);
+                lastPreparedMonth = next;
+            }
+        }
+        return true;
+    }
+
+    // Find the first recorded month within the requested range
+    private YearMonth findNextBudgetMonth(YearMonth after, YearMonth target) {
+        YearMonth earliest = null;
+        for (int i = 0; i < budgetCount; i++) {
+            YearMonth month = budgets[i].getMonth();
+            if ((after == null || month.isAfter(after)) && !month.isAfter(target)
+                    && (earliest == null || month.isBefore(earliest))) {
+                earliest = month;
+            }
+        }
+        return earliest;
+    }
+
+    private boolean hasBudgets(YearMonth month) {
+        for (int i = 0; i < budgetCount; i++) {
+            if (budgets[i].getMonth().equals(month)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Validate every new record before changing the next month's budgets
+    private void prepareNextMonth(YearMonth previous, YearMonth next)
+            throws InvalidBudgetException {
+        Budget[] pending = new Budget[budgets.length];
+        int pendingCount = 0;
+        int newCount = 0;
+
+        for (int i = 0; i < budgetCount; i++) {
+            Budget old = budgets[i];
+            if (!old.getMonth().equals(previous)) {
+                continue;
+            }
+
+            String category = old.getCategory();
+            Budget existing = getBudget(category, next);
+            double carried = 0;
+            if (old.isRollover()) {
+                carried = getRemainingBudget(category, previous);
+            }
+
+            // Keep manual settings if a budget already exists for the next month
+            double amount = old.getAmount();
+            boolean rollover = old.isRollover();
+            if (existing != null) {
+                amount = existing.getAmount();
+                rollover = existing.isRollover();
+            } else {
+                newCount++;
+            }
+
+            pending[pendingCount] = new Budget(category, next, amount, carried, rollover);
+            pendingCount++;
+        }
+
+        if (budgetCount + newCount > budgets.length) {
+            throw new InvalidBudgetException("Budget storage is full. Cannot prepare the next month.");
+        }
+
+        for (int i = 0; i < pendingCount; i++) {
+            Budget prepared = pending[i];
+            Budget existing = getBudget(prepared.getCategory(), next);
+            if (existing == null) {
+                budgets[budgetCount] = prepared;
+                budgetCount++;
+            } else {
+                // Replace, never add, the calculated carried amount
+                existing.setCarriedAmount(prepared.getCarriedAmount());
+            }
+        }
     }
 
     // Get actual spending from TransactionManager

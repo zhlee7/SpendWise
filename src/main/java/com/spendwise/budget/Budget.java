@@ -15,7 +15,7 @@ public class Budget {
     private final String category;
     private final YearMonth month;
     private double amount;
-    private final double carriedAmount;
+    private double carriedAmount;
     private boolean rollover;
 
     // Create a new budget
@@ -78,6 +78,15 @@ public class Budget {
         return carriedAmount;
     }
 
+    // Update carried funds only when BudgetManager prepares a new month
+    void setCarriedAmount(double carriedAmount) throws InvalidBudgetException {
+        validateAmount(carriedAmount);
+        if (!Double.isFinite(amount + carriedAmount)) {
+            throw new InvalidBudgetException("Total budget must be a finite amount.");
+        }
+        this.carriedAmount = carriedAmount;
+    }
+
     // Calculate the available budget for this month
     public double getTotalBudget() {
         return amount + carriedAmount;
@@ -102,4 +111,3 @@ public class Budget {
         }
     }
 }
-
