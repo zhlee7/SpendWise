@@ -5,6 +5,7 @@
 package com.spendwise.budget;
 
 import com.spendwise.exception.InvalidAmountException;
+import com.spendwise.exception.InvalidBudgetException;
 
 /**
  * @author 24231510-sketch
@@ -14,6 +15,7 @@ public class FinancialSettings {
     private double emergencyReserve;
     private double savingsGoal;
     private boolean includeInAverage;
+    private double budgetWarningPercentage = 80;
 
     public double getEmergencyReserve() {
         return emergencyReserve;
@@ -43,6 +45,20 @@ public class FinancialSettings {
 
     public void setIncludeInAverage(boolean includeInAverage) {
         this.includeInAverage = includeInAverage;
+    }
+
+    public double getBudgetWarningPercentage() {
+        return budgetWarningPercentage;
+    }
+
+    public void setBudgetWarningPercentage(double percentage)
+            throws InvalidBudgetException {
+
+        if (!Double.isFinite(percentage) || percentage < 1 || percentage > 100) {
+            throw new InvalidBudgetException("Budget warning percentage must be between 1 and 100.");
+        }
+
+        this.budgetWarningPercentage = percentage;
     }
 
     // Validate settings amount
