@@ -8,7 +8,10 @@ import com.spendwise.transaction.TransactionManager;
 import com.spendwise.exception.InvalidTransactionException;
 import com.spendwise.exception.InvalidAmountException;
 import java.time.LocalDate;
-
+/**
+ *
+ * @author 24231510-sketch
+ */
 public class SurvivalPredictorTest {
 
     public static void main(String[] args)
@@ -45,14 +48,18 @@ public class SurvivalPredictorTest {
         System.out.printf("Projected Shortfall: RM%.2f%n", predictor.getProjectedShortfall());
         System.out.println("Financial Status: " + predictor.getFinancialStatus(emergencyReserve));
 
+        // Check that today is included
+        System.out.println("Expected days remaining: " +
+                (today.lengthOfMonth() - today.getDayOfMonth() + 1));
+
         // Test a hypothetical purchase
         System.out.println("\n--- Purchase simulation ---");
         double balanceAfterPurchase = predictor.getBalance() - 500;
         System.out.printf("Balance after RM500 purchase: RM%.2f%n", balanceAfterPurchase);
         System.out.printf("Spendable Balance: RM%.2f%n",
                 predictor.getSpendableBalance(balanceAfterPurchase, emergencyReserve));
-        System.out.println("Financial Status: "
-                + predictor.getFinancialStatus(balanceAfterPurchase, emergencyReserve));
+        System.out.println("Financial Status: " +
+                predictor.getFinancialStatus(balanceAfterPurchase, emergencyReserve));
         System.out.printf("Original Balance: RM%.2f%n", predictor.getBalance());
 
         // Test without spending records

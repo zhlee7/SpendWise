@@ -7,7 +7,11 @@ package com.spendwise.survival;
 import com.spendwise.transaction.TransactionManager;
 import com.spendwise.exception.InvalidAmountException;
 import java.time.LocalDate;
-
+import java.time.YearMonth;
+/**
+ *
+ * @author 24231510-sketch
+ */
 public class SurvivalPredictor {
 
     private final TransactionManager transactionManager;
@@ -26,6 +30,17 @@ public class SurvivalPredictor {
         return transactionManager.getAverageDailySpending();
     }
 
+    // Calculate average daily spending including a hypothetical payment
+    public double getAverageDailySpending(double payment)
+            throws InvalidAmountException {
+
+        validateAverageSpending(payment);
+        LocalDate today = LocalDate.now();
+        double monthlyExpenses = transactionManager.getMonthlyExpenses(YearMonth.from(today));
+
+        return (monthlyExpenses + payment) / today.getDayOfMonth();
+    }
+
     // Check if there is spending data for this month
     public boolean hasSpendingData() {
         return getAverageDailySpending() > 0;
@@ -35,7 +50,7 @@ public class SurvivalPredictor {
     public int getDaysRemaining() {
         LocalDate today = LocalDate.now();
 
-        return today.lengthOfMonth() - today.getDayOfMonth();
+        return today.lengthOfMonth() - today.getDayOfMonth() + 1;
     }
 
     // Calculate spendable balance
@@ -85,8 +100,14 @@ public class SurvivalPredictor {
     public double getSurvivalDays(double balance, double emergencyReserve)
             throws InvalidAmountException {
 
+        return getSurvivalDays(balance, emergencyReserve, getAverageDailySpending());
+    }
+
+    public double getSurvivalDays(double balance, double emergencyReserve, double averageSpending)
+            throws InvalidAmountException {
+
+        validateAverageSpending(averageSpending);
         double spendableBalance = getSpendableBalance(balance, emergencyReserve);
-        double averageSpending = getAverageDailySpending();
 
         if (spendableBalance <= 0) {
             return 0;
@@ -109,7 +130,13 @@ public class SurvivalPredictor {
     public LocalDate getSurvivalDate(double balance, double emergencyReserve)
             throws InvalidAmountException {
 
-        double survivalDays = getSurvivalDays(balance, emergencyReserve);
+        return getSurvivalDate(balance, emergencyReserve, getAverageDailySpending());
+    }
+
+    public LocalDate getSurvivalDate(double balance, double emergencyReserve, double averageSpending)
+            throws InvalidAmountException {
+
+        double survivalDays = getSurvivalDays(balance, emergencyReserve, averageSpending);
         LocalDate today = LocalDate.now();
 
         if (!Double.isFinite(survivalDays)) {
@@ -132,18 +159,25 @@ public class SurvivalPredictor {
     public double getProjectedEndMonthBalance(double balance)
             throws InvalidAmountException {
 
+        return getProjectedEndMonthBalance(balance, getAverageDailySpending());
+    }
+
+    public double getProjectedEndMonthBalance(double balance, double averageSpending)
+            throws InvalidAmountException {
+
         validateBalance(balance);
+        validateAverageSpending(averageSpending);
         int daysRemaining = getDaysRemaining();
 
         if (daysRemaining == 0) {
             return balance;
         }
 
-        if (!hasSpendingData()) {
+        if (averageSpending == 0) {
             return Double.NaN;
         }
 
-        return balance - (getAverageDailySpending() * daysRemaining);
+        return balance - (averageSpending * daysRemaining);
     }
 
     // Calculate projected financial shortfall
@@ -155,7 +189,13 @@ public class SurvivalPredictor {
     public double getProjectedShortfall(double balance)
             throws InvalidAmountException {
 
-        return Math.max(0, -getProjectedEndMonthBalance(balance));
+        return getProjectedShortfall(balance, getAverageDailySpending());
+    }
+
+    public double getProjectedShortfall(double balance, double averageSpending)
+            throws InvalidAmountException {
+
+        return Math.max(0, -getProjectedEndMonthBalance(balance, averageSpending));
     }
 
     // Determine financial risk status
@@ -168,11 +208,17 @@ public class SurvivalPredictor {
     public String getFinancialStatus(double balance, double emergencyReserve)
             throws InvalidAmountException {
 
+        return getFinancialStatus(balance, emergencyReserve, getAverageDailySpending());
+    }
+
+    public String getFinancialStatus(double balance, double emergencyReserve, double averageSpending)
+            throws InvalidAmountException {
+
         validateBalance(balance);
         validateEmergencyReserve(emergencyReserve);
 
         int daysRemaining = getDaysRemaining();
-        double projectedBalance = getProjectedEndMonthBalance(balance);
+        double projectedBalance = getProjectedEndMonthBalance(balance, averageSpending);
 
         if (balance < 0 || (balance == 0 && daysRemaining > 0)) {
             return "Critical";
@@ -182,8 +228,8 @@ public class SurvivalPredictor {
             return "At Risk";
         } else if (Double.isNaN(projectedBalance)) {
             return "Insufficient Data";
-        } else if (daysRemaining > 0
-                && projectedBalance - emergencyReserve <= getAverageDailySpending()) {
+        } else if (daysRemaining > 0 &&
+                projectedBalance - emergencyReserve <= averageSpending) {
             return "Tight Budget";
         } else {
             return "On Track";
@@ -207,6 +253,14 @@ public class SurvivalPredictor {
         if (emergencyReserve < 0) {
             throw new InvalidAmountException(
                     "Emergency reserve cannot be negative. Enter RM0 or above.");
+        }
+    }
+
+    // Validate spending amount
+    private void validateAverageSpending(double amount) throws InvalidAmountException {
+
+        if (!Double.isFinite(amount) || amount < 0) {
+            throw new InvalidAmountException("Spending must be a finite amount of RM0 or above.");
         }
     }
 
