@@ -1,0 +1,21 @@
+package com.spendwise.ai;
+
+import com.spendwise.exception.AIServiceException;
+import com.spendwise.purchase.PurchaseAnalysis;
+
+/**
+ * Abstract parent class for financial advisors.
+ */
+public abstract class AIAdvisor {
+
+    // Name shown in the GUI, e.g. "Online AI" or "Offline Advisor"
+    public abstract String getName();
+
+    // Advice on a purchase decision
+    public abstract String getPurchaseAdvice(PurchaseAnalysis analysis)
+            throws AIServiceException;
+
+    // Advice on spending habits
+    public abstract String getSpendingAdvice(SpendingSummary summary)
+            throws AIServiceException;
+}

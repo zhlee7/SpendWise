@@ -1,0 +1,243 @@
+package com.spendwise.ai;
+
+import com.spendwise.exception.AIServiceException;
+import com.spendwise.purchase.PurchaseAnalysis;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Online advisor that uses the Google Gemini API.
+ * Java calculates all the numbers; the AI only adds a one-line explanation.
+ */
+public class OnlineAIAdvisor extends AIAdvisor {
+
+    private static final String CONFIG_FILE = "config.txt";
+    private static final String DEFAULT_MODEL = "gemini-3.1-flash-lite";
+    private static final String API_URL =
+            "https://generativelanguage.googleapis.com/v1beta/models/";
+
+    private final String apiKey;          // null if not found
+    private final String model;
+    private final RuleBasedAdvisor facts = new RuleBasedAdvisor();
+
+    // Constructor: reads the API key from config.txt
+    public OnlineAIAdvisor() {
+        this.apiKey = readConfig("GEMINI_API_KEY");
+        String savedModel = readConfig("GEMINI_MODEL");
+        this.model = (savedModel == null) ? DEFAULT_MODEL : savedModel;
+    }
+
+    @Override
+    public String getName() {
+        return "Online AI (Gemini)";
+    }
+
+    @Override
+    public String getPurchaseAdvice(PurchaseAnalysis analysis) throws AIServiceException {
+
+        // 1. Java builds the list of accurate numbers
+        String list = facts.getPurchaseAdvice(analysis);
+
+        // 2. The AI explains the verdict in one sentence
+        String prompt = "You are a friendly financial coach for a university student in Malaysia. "
+                + "The student wants to buy: " + analysis.getPurchase().getItemName()
+                + " (RM " + String.format("%.0f", analysis.getPurchase().getPrice()) + ").\n"
+                + "Here is the analysis calculated by our app:\n" + list + "\n\n"
+                + "In ONE short sentence (max 20 words), explain why the verdict makes sense. "
+                + "Use only the numbers above. Plain text only, no markdown.";
+
+        return list + "\n" + String.format("%-13s: %s", "Why", askGemini(prompt));
+    }
+
+    @Override
+    public String getSpendingAdvice(SpendingSummary summary) throws AIServiceException {
+
+        String list = facts.getSpendingAdvice(summary);
+
+        String prompt = "You are a friendly financial coach for a university student in Malaysia. "
+                + "Here is the student's spending summary for this month:\n" + list + "\n\n"
+                + "Give ONE specific, practical saving idea in one short sentence (max 20 words) "
+                + "that is different from the Tip above. Do not name specific apps or brands. "
+                + "Plain text only, no markdown.";
+
+        return list + "\n" + String.format("%-13s: %s", "AI idea", askGemini(prompt));
+    }
+
+    // Send a prompt to Gemini and return its reply
+    private String askGemini(String prompt) throws AIServiceException {
+
+        if (apiKey == null || apiKey.isEmpty()) {
+            throw new AIServiceException("API key not found in " + CONFIG_FILE + ".");
+        }
+
+        String body = "{\"contents\":[{\"parts\":[{\"text\":\""
+                + escapeJson(prompt) + "\"}]}]}";
+
+        HttpURLConnection connection = null;
+
+        try {
+            connection = (HttpURLConnection) URI.create(
+                    API_URL + model + ":generateContent").toURL().openConnection();
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("x-goog-api-key", apiKey);
+            connection.setConnectTimeout(5000);   // 5 seconds
+            connection.setReadTimeout(30000);     // 30 seconds
+            connection.setDoOutput(true);
+
+            // Send the request
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+
+            // Read the response
+            int status = connection.getResponseCode();
+
+            if (status != 200) {
+                throw new AIServiceException(describeError(status));
+            }
+
+            String reply = extractText(readAll(connection.getInputStream()));
+            return cleanReply(reply);
+
+        } catch (IOException e) {
+            throw new AIServiceException("Cannot connect to Gemini: " + e.getMessage());
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    // Friendly message for common HTTP errors
+    private String describeError(int status) {
+        if (status == 400 || status == 401 || status == 403) {
+            return "Gemini rejected the request (HTTP " + status + "). Check the API key.";
+        } else if (status == 404) {
+            return "Model '" + model + "' not found (HTTP 404). Set GEMINI_MODEL in config.txt.";
+        } else if (status == 429) {
+            return "Gemini free quota used up (HTTP 429). Try again later.";
+        }
+        return "Gemini error (HTTP " + status + ").";
+    }
+
+    // Read a whole stream into one String
+    private String readAll(InputStream stream) throws IOException {
+        StringBuilder text = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                text.append(line).append('\n');
+            }
+        }
+        return text.toString();
+    }
+
+    // Find the first "text" value in Gemini's JSON reply (no JSON library needed)
+    static String extractText(String json) throws AIServiceException {
+
+        int key = json.indexOf("\"text\"");
+        if (key == -1) {
+            throw new AIServiceException("Gemini gave an empty reply.");
+        }
+
+        int start = json.indexOf('"', json.indexOf(':', key) + 1) + 1;
+        StringBuilder value = new StringBuilder();
+
+        for (int i = start; i < json.length(); i++) {
+            char c = json.charAt(i);
+
+            if (c == '"') {
+                return value.toString();          // end of the string
+            }
+
+            if (c == '\\' && i + 1 < json.length()) {
+                char next = json.charAt(++i);
+                if (next == 'n') {
+                    value.append('\n');
+                } else if (next == 't') {
+                    value.append('\t');
+                } else if (next == 'u' && i + 4 < json.length()) {
+                    value.append((char) Integer.parseInt(json.substring(i + 1, i + 5), 16));
+                    i += 4;
+                } else {
+                    value.append(next);           // \" \\ \/
+                }
+            } else {
+                value.append(c);
+            }
+        }
+
+        throw new AIServiceException("Gemini reply could not be read.");
+    }
+
+    // Make the reply one tidy line
+    private String cleanReply(String reply) throws AIServiceException {
+        String cleaned = reply.replace("\n", " ").replace("*", "").trim();
+
+        if (cleaned.isEmpty()) {
+            throw new AIServiceException("Gemini gave an empty reply.");
+        }
+        if (cleaned.length() > 160) {
+            cleaned = cleaned.substring(0, 157) + "...";
+        }
+        return cleaned;
+    }
+
+    // Escape special characters so the prompt is valid JSON
+    static String escapeJson(String text) {
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+
+            if (c == '"') {
+                result.append("\\\"");
+            } else if (c == '\\') {
+                result.append("\\\\");
+            } else if (c == '\n') {
+                result.append("\\n");
+            } else if (c == '\r') {
+                result.append("\\r");
+            } else if (c == '\t') {
+                result.append("\\t");
+            } else if (c < 0x20) {
+                result.append(String.format("\\u%04x", (int) c));
+            } else {
+                result.append(c);
+            }
+        }
+        return result.toString();
+    }
+
+    // Read a value such as GEMINI_API_KEY=abc from config.txt (null if missing)
+    private static String readConfig(String name) {
+
+        File file = new File(CONFIG_FILE);
+        if (!file.exists()) {
+            return null;
+        }
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.startsWith(name + "=")) {
+                    return line.substring(name.length() + 1).trim();
+                }
+            }
+        } catch (IOException e) {
+            return null;
+        }
+        return null;
+    }
+}
