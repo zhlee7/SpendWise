@@ -166,12 +166,22 @@ public class FileManager {
 
         Budget[] budgets = manager.getBudgets();
         int count = manager.getBudgetCount();
-        String[] data = new String[count];
+        String[] data = new String[count + 1];
 
+        //Save the last prepared month
+        YearMonth lastMonth = manager.getLastPreparedMonth();
+
+        if (lastMonth == null) {
+            data[0] = "LAST_PREPARED_MONTH|";
+        } else {
+            data[0] = "LAST_PREPARED_MONTH|" + lastMonth;
+        }
+
+        // Save budget records
         for (int i = 0; i < count; i++) {
             Budget b = budgets[i];
 
-            data[i] = b.getCategory() + "|"
+            data[i + 1] = b.getCategory() + "|"
                 + b.getMonth() + "|"
                 + b.getAmount() + "|"
                 + b.getCarriedAmount() + "|"
@@ -179,44 +189,58 @@ public class FileManager {
         }
 
         Files.createDirectories(Path.of("data"));
-        saveData(BUDGET_FILE, data, count);
+        saveData(BUDGET_FILE, data, count + 1);
     }
     
     //Load budget records
     public static BudgetManager loadBudgets(TransactionManager transactionManager,FinancialSettings settings) throws IOException {
 
         BudgetManager manager = new BudgetManager(transactionManager, settings);
-        String[] data = new String[1000];
+        String[] data = new String[1001];
         int count = loadData(BUDGET_FILE, data);
+        int startIndex = 0;
+        YearMonth lastMonth = null;
 
-        for (int i = 0; i < count; i++) {
+        try {
 
-            String[] parts = data[i].split("\\|", -1);
+            // Read the header if it exists
+            if (count > 0 && data[0].startsWith("LAST_PREPARED_MONTH|")) {
+                String[] header = data[0].split("\\|", -1);
 
-            if (parts.length != 5) {
-                throw new IOException("Invalid budget file format.");
+                if (header.length != 2) {
+                    throw new IOException("Invalid budget header.");
+                }
+
+                if (!header[1].isEmpty()) {
+                    lastMonth = YearMonth.parse(header[1]);
+                }
+
+                startIndex = 1;
             }
 
-            try {
+            // Restore budget records
+            for (int i = startIndex; i < count; i++) {
+                String[] parts = data[i].split("\\|", -1);
+
+                if (parts.length != 5) {
+                    throw new IOException("Invalid budget file format.");
+                }
 
                 String category = parts[0];
                 YearMonth month = YearMonth.parse(parts[1]);
                 double amount = Double.parseDouble(parts[2]);
                 double carriedAmount = Double.parseDouble(parts[3]);
                 boolean rollover = parseBoolean(parts[4]);
-
-                manager.restoreBudget(
-                    category,
-                    month,
-                    amount,
-                    carriedAmount,
-                    rollover
-                );
-
-            } catch (InvalidBudgetException | NumberFormatException | DateTimeParseException e) {
-
-                throw new IOException("Unable to load budget at line " + (i + 1), e);
+                manager.restoreBudget(category, month, amount, carriedAmount, rollover);
             }
+
+            // Restore the last prepared month
+            if (lastMonth != null) {
+                manager.restoreLastPreparedMonth(lastMonth);
+            }
+
+        } catch (InvalidBudgetException | NumberFormatException | DateTimeParseException e) {
+            throw new IOException("Unable to load budget data.", e);
         }
 
         return manager;
