@@ -1,5 +1,6 @@
 package com.spendwise.ai;
 
+import com.spendwise.budget.FinancialSettings;
 import com.spendwise.exception.AIServiceException;
 import com.spendwise.purchase.Purchase;
 import com.spendwise.purchase.PurchaseAnalysis;
@@ -33,13 +34,17 @@ public class AdvisorDemo {
         manager.addTransaction("EXPENSE", lastMonthDay, "Food", 400, "Meals last month");
 
         SurvivalPredictor predictor = new SurvivalPredictor(manager);
-        PurchaseAnalyzer analyzer = new PurchaseAnalyzer(manager, predictor);
-        double reserve = 300;
+
+        // Member C's settings: keep RM300 as emergency reserve
+        FinancialSettings settings = new FinancialSettings();
+        settings.setEmergencyReserve(300);
+
+        PurchaseAnalyzer analyzer = new PurchaseAnalyzer(manager, predictor, settings);
 
         PurchaseAnalysis analysis = analyzer.analyze(
                 new Purchase("Laptop", "Electronics", 1800), 6, 310,
-                reserve, analyzer.estimateMonthlyAvailableFunds());
-        SpendingSummary summary = SpendingSummary.create(manager, predictor, reserve);
+                analyzer.estimateMonthlyAvailableFunds());
+        SpendingSummary summary = SpendingSummary.create(manager, predictor, settings);
 
         // A fake online advisor that always fails, to test the backup
         AIAdvisor brokenOnline = new AIAdvisor() {

@@ -1,5 +1,6 @@
 package com.spendwise.ai;
 
+import com.spendwise.budget.FinancialSettings;
 import com.spendwise.survival.SurvivalPredictor;
 import com.spendwise.transaction.TransactionManager;
 import java.time.LocalDate;
@@ -43,7 +44,7 @@ public class SpendingSummary {
     // Build a summary from Member A's and Member C's classes
     public static SpendingSummary create(TransactionManager manager,
                                          SurvivalPredictor predictor,
-                                         double emergencyReserve) {
+                                         FinancialSettings settings) {
 
         YearMonth thisMonth = YearMonth.now();
         String[] categories = manager.getExpenseCategories();
@@ -61,7 +62,7 @@ public class SpendingSummary {
             manager.getMonthlyIncome(thisMonth),
             manager.getMonthlyExpenses(thisMonth),
             predictor.getAverageDailySpending(),
-            emergencyReserve,
+            settings.getEmergencyReserve(),
             predictor.getDaysRemaining(),
             categories,
             totals,

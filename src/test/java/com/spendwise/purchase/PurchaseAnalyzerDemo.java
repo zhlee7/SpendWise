@@ -1,5 +1,6 @@
 package com.spendwise.purchase;
 
+import com.spendwise.budget.FinancialSettings;
 import com.spendwise.exception.InvalidAmountException;
 import com.spendwise.exception.InvalidPaymentPlanException;
 import com.spendwise.exception.InvalidTransactionException;
@@ -7,6 +8,9 @@ import com.spendwise.survival.SurvivalPredictor;
 import com.spendwise.transaction.TransactionManager;
 import java.time.LocalDate;
 
+/**
+ * Quick test for Member D's purchase analyzer (run this file directly).
+ */
 public class PurchaseAnalyzerDemo {
 
     public static void main(String[] args) {
@@ -22,12 +26,17 @@ public class PurchaseAnalyzerDemo {
             }
 
             SurvivalPredictor predictor = new SurvivalPredictor(manager);
-            PurchaseAnalyzer analyzer = new PurchaseAnalyzer(manager, predictor);
+
+            // Member C's settings: keep RM300 as emergency reserve
+            FinancialSettings settings = new FinancialSettings();
+            settings.setEmergencyReserve(300);
+
+            PurchaseAnalyzer analyzer = new PurchaseAnalyzer(manager, predictor, settings);
 
             Purchase laptop = new Purchase("Laptop", "Electronics", 1800);
             double monthlyFunds = analyzer.estimateMonthlyAvailableFunds();
 
-            PurchaseAnalysis result = analyzer.analyze(laptop, 6, 310, 300, monthlyFunds);
+            PurchaseAnalysis result = analyzer.analyze(laptop, 6, 310, monthlyFunds);
 
             System.out.println("Item: " + laptop);
             System.out.printf("Balance: RM %.2f | Available savings: RM %.2f | Monthly funds: RM %.2f%n",
@@ -49,8 +58,8 @@ public class PurchaseAnalyzerDemo {
             System.out.println(result.getRecommendationText());
 
             // Error handling demo: invalid instalment plan
-            analyzer.analyze(laptop, 0, 0, 300, monthlyFunds);  // valid: no instalment
-            analyzer.analyze(laptop, 6, 100, 300, monthlyFunds); // invalid: too low
+            analyzer.analyze(laptop, 0, 0, monthlyFunds);       // valid: no instalment
+            analyzer.analyze(laptop, 6, 100, monthlyFunds);      // invalid: too low
 
         } catch (InvalidPaymentPlanException e) {
             System.out.println("Invalid payment plan: " + e.getMessage());

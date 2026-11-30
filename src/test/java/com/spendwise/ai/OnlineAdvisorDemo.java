@@ -1,5 +1,6 @@
 package com.spendwise.ai;
 
+import com.spendwise.budget.FinancialSettings;
 import com.spendwise.purchase.Purchase;
 import com.spendwise.purchase.PurchaseAnalysis;
 import com.spendwise.purchase.PurchaseAnalyzer;
@@ -28,13 +29,17 @@ public class OnlineAdvisorDemo {
         }
 
         SurvivalPredictor predictor = new SurvivalPredictor(manager);
-        PurchaseAnalyzer analyzer = new PurchaseAnalyzer(manager, predictor);
-        double reserve = 300;
+
+        // Member C's settings: keep RM300 as emergency reserve
+        FinancialSettings settings = new FinancialSettings();
+        settings.setEmergencyReserve(300);
+
+        PurchaseAnalyzer analyzer = new PurchaseAnalyzer(manager, predictor, settings);
 
         PurchaseAnalysis analysis = analyzer.analyze(
                 new Purchase("Laptop", "Electronics", 1800), 6, 310,
-                reserve, analyzer.estimateMonthlyAvailableFunds());
-        SpendingSummary summary = SpendingSummary.create(manager, predictor, reserve);
+                analyzer.estimateMonthlyAvailableFunds());
+        SpendingSummary summary = SpendingSummary.create(manager, predictor, settings);
 
         AdvisorService service = new AdvisorService(
                 new OnlineAIAdvisor(), new RuleBasedAdvisor());
