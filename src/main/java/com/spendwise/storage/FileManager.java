@@ -13,12 +13,21 @@ import com.spendwise.history.PurchaseHistoryManager;
 import com.spendwise.history.PurchaseRecord;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.spendwise.budget.Budget;
+import com.spendwise.budget.BudgetManager;
+import com.spendwise.budget.FinancialSettings;
+import com.spendwise.exception.InvalidAmountException;
+import com.spendwise.exception.InvalidBudgetException;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 
 public class FileManager {
     
     //Add instance variables 
     private static final TransactionFileStore transactionStore = new TransactionFileStore();
     private static final String HISTORY_FILE = "data/purchase_history.txt";
+    private static final String BUDGET_FILE = "data/budgets.txt";
+    private static final String SETTINGS_FILE = "data/settings.txt";
     
     //Write data into a text file
     public static void saveData(String filename, String[] data, int count) throws IOException {
@@ -150,5 +159,159 @@ public class FileManager {
                .replace("%0A", "\n")
                .replace("%7C", "|")
                .replace("%25", "%");
+    }
+    
+    //Save budget records
+    public static void saveBudgets(BudgetManager manager) throws IOException {
+
+        Budget[] budgets = manager.getBudgets();
+        int count = manager.getBudgetCount();
+        String[] data = new String[count];
+
+        for (int i = 0; i < count; i++) {
+            Budget b = budgets[i];
+
+            data[i] = b.getCategory() + "|"
+                + b.getMonth() + "|"
+                + b.getAmount() + "|"
+                + b.getCarriedAmount() + "|"
+                + b.isRollover();
+        }
+
+        Files.createDirectories(Path.of("data"));
+        saveData(BUDGET_FILE, data, count);
+    }
+    
+    //Load budget records
+    public static BudgetManager loadBudgets(TransactionManager transactionManager,FinancialSettings settings) throws IOException {
+
+        BudgetManager manager = new BudgetManager(transactionManager, settings);
+        String[] data = new String[1000];
+        int count = loadData(BUDGET_FILE, data);
+
+        for (int i = 0; i < count; i++) {
+
+            String[] parts = data[i].split("\\|", -1);
+
+            if (parts.length != 5) {
+                throw new IOException("Invalid budget file format.");
+            }
+
+            try {
+
+                String category = parts[0];
+                YearMonth month = YearMonth.parse(parts[1]);
+                double amount = Double.parseDouble(parts[2]);
+                double carriedAmount = Double.parseDouble(parts[3]);
+                boolean rollover = parseBoolean(parts[4]);
+
+                manager.restoreBudget(
+                    category,
+                    month,
+                    amount,
+                    carriedAmount,
+                    rollover
+                );
+
+            } catch (InvalidBudgetException | NumberFormatException | DateTimeParseException e) {
+
+                throw new IOException("Unable to load budget at line " + (i + 1), e);
+            }
+        }
+
+        return manager;
+    }
+    
+    //Save financial settings
+    public static void saveSettings(FinancialSettings settings) throws IOException {
+
+        String[] data = new String[4];
+        data[0] = "EmergencyReserve|" + settings.getEmergencyReserve();
+        data[1] = "SavingsGoal|" + settings.getSavingsGoal();
+        data[2] = "IncludeInAverage|" + settings.getIncludeInAverage();
+        data[3] = "BudgetWarningPercentage|" + settings.getBudgetWarningPercentage();
+        Files.createDirectories(Path.of("data"));
+
+        saveData(SETTINGS_FILE, data, data.length);
+    }
+    
+    //Load financial settings
+    public static FinancialSettings loadSettings() throws IOException {
+
+        FinancialSettings settings = new FinancialSettings();
+
+        //First time using the application
+        if (Files.notExists(Path.of(SETTINGS_FILE))) {
+            return settings;
+        }
+
+        String[] data = new String[4];
+
+        int count = loadData(SETTINGS_FILE, data);
+
+        if (count != 4) {
+            throw new IOException("Invalid settings file format.");
+        }
+
+        String[] expectedKeys = {
+            "EmergencyReserve",
+            "SavingsGoal",
+            "IncludeInAverage",
+            "BudgetWarningPercentage"
+        };
+
+        try {
+
+            for (int i = 0; i < count; i++) {
+
+                String[] parts = data[i].split("\\|", -1);
+
+                if (parts.length != 2 || !parts[0].equals(expectedKeys[i])) {
+
+                    throw new IOException("Invalid financial setting.");
+                }
+
+                switch (parts[0]) {
+
+                    case "EmergencyReserve":
+
+                        settings.setEmergencyReserve(Double.parseDouble(parts[1]));
+                        break;
+
+                    case "SavingsGoal":
+
+                        settings.setSavingsGoal(Double.parseDouble(parts[1]));
+                        break;
+
+                    case "IncludeInAverage":
+
+                        settings.setIncludeInAverage(parseBoolean(parts[1]));
+                        break;
+
+                    case "BudgetWarningPercentage":
+
+                        settings.setBudgetWarningPercentage(Double.parseDouble(parts[1]));
+                        break;
+                }
+            }
+
+        } catch (InvalidAmountException | InvalidBudgetException | NumberFormatException e) {
+
+            throw new IOException("Unable to load financial settings.", e);
+        }
+
+        return settings;
+    }
+    
+    // Convert saved text into a valid boolean
+    private static boolean parseBoolean(String value) throws IOException {
+
+        if (value.equalsIgnoreCase("true")) {
+            return true;
+        } else if (value.equalsIgnoreCase("false")) {
+            return false;
+        } else {
+            throw new IOException("Invalid boolean value.");
+        }
     }
 }
