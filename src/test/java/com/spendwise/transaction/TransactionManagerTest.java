@@ -19,8 +19,8 @@ public class TransactionManagerTest {
     private static int failed = 0;
 
     public static void main(String[] args) throws InvalidTransactionException {
-
         testBasicTransactions();
+        testCRUD();
         showTestSummary();
     }
 
@@ -50,6 +50,57 @@ public class TransactionManagerTest {
         checkAmount("Balance after expenses", 773.00, manager.getBalance());
         check("Transaction count", manager.getTransactionCount() == 3);
         check("Transaction array length", manager.getTransactions().length == 3);
+    }
+    
+    // Test searching, editing and deleting transactions
+    private static void testCRUD() throws InvalidTransactionException {
+
+        TransactionManager manager = new TransactionManager();
+        LocalDate today = LocalDate.now();
+
+        System.out.println("\n===== CRUD OPERATION TEST =====");
+
+        //Prepare sample transactions
+        manager.addTransaction("INCOME", today, "Allowance", 800.00, "Monthly allowance");
+        manager.addTransaction("EXPENSE", today, "Food", 12.00, "Lunch");
+        manager.addTransaction("EXPENSE", today, "Transport", 15.00, "Grab ride");
+
+        //Test searching
+        Transaction transaction = manager.findTransactionById(2);
+
+        check("Search existing transaction", transaction != null);
+        check("Search correct category", transaction != null && transaction.getCategory().equals("Food"));
+        check("Search correct amount", transaction != null && Math.abs(transaction.getAmount() - 12.00) < 0.0001);
+        check("Search nonexistent transaction", manager.findTransactionById(999) == null);
+
+        //Test editing
+        manager.editTransaction(2, "EXPENSE", today, "Food", 20.00, "Lunch and drink");
+
+        Transaction edited = manager.findTransactionById(2);
+
+        checkAmount("Updated transaction amount", 20.00, edited.getAmount());
+        check("Updated description", edited.getDescription().equals("Lunch and drink"));
+        checkAmount("Balance after editing", 765.00, manager.getBalance());
+        check("Transaction count after editing", manager.getTransactionCount() == 3);
+        check("Transaction ID remains unchanged", edited.getId() == 2);
+
+        //test deleting the middle transaction
+        manager.deleteTransaction(2);
+
+        check("Deleted transaction cannot be found", manager.findTransactionById(2) == null);
+        check("Transaction count after deleting", manager.getTransactionCount() == 2);
+        checkAmount("Balance after deleting", 785.00, manager.getBalance());
+
+        //test array shifting
+        Transaction[] records = manager.getTransactions();
+
+        check("Remaining transaction shifted correctly", records.length == 2 && records[1].getId() == 3);
+
+        //test unique transaction ID
+        Transaction newTransaction = manager.addTransaction("EXPENSE", today, "Food", 10.00, "Dinner");
+
+        check("Deleted ID is not reused", newTransaction.getId() == 4);
+        checkAmount("Final balance", 775.00, manager.getBalance());
     }
 
     // Check whether a condition is true
