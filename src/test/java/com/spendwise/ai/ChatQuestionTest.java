@@ -24,7 +24,14 @@ public class ChatQuestionTest {
             "Laptop RM3600 with 72 x RM50",
             "Phone RM500.999",
             "Pen for 5",
-            "Camera RM2400, RM210/month"
+            "Camera RM2400, RM210/month",
+            // Second review
+            "Can I buy a RTX 4060?",
+            "Laptop RM1200 for 6 months",
+            "Laptop RM1200 with RM0/month for 6 months",
+            "Laptop RM1,2,00",
+            "Phone RM500 or RM700",
+            "Laptop RM1,200 with RM210/month for 6 months"
         };
 
         for (int i = 0; i < messages.length; i++) {

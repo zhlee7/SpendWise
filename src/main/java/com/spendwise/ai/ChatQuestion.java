@@ -41,7 +41,7 @@ public class ChatQuestion {
     private static final Pattern MONEY = Pattern.compile(
             "rm\\s*" + NUMBER + "|" + NUMBER + "\\s*(?:rm|ringgit)\\b", FLAGS);
     // A number without RM only counts as a price after a price word ("for 500", "costs 500")
-    // or when it has 3+ digits, so "iPhone 17" is not read as RM17
+    // Other plain numbers ("iPhone 17", "RTX 4060") make Mr. Wise ask first
     private static final Pattern PRICED_NUMBER = Pattern.compile(
             "\\b(?:for|at|costs?|costing|worth|priced|price|is)\\s+" + NUMBER + "\\b", FLAGS);
     private static final Pattern BARE_NUMBER = Pattern.compile("\\b" + NUMBER + "\\b");
@@ -108,21 +108,23 @@ public class ChatQuestion {
         if (first && (toInt(m.group(1)) <= 60 || !second || toInt(other.group(2)) > 60)) {
             months = toInt(m.group(1));
             monthly = toAmount(m.group(2));
-            problem = checkDecimals(m.group(2), problem);
+            problem = checkAmount(m.group(2), problem);
             rest = remove(rest, m);
         } else if (second) {
             monthly = toAmount(other.group(1));
             months = toInt(other.group(2));
-            problem = checkDecimals(other.group(1), problem);
+            problem = checkAmount(other.group(1), problem);
             rest = remove(rest, other);
         }
 
         // 2. Instalment written as "RM310/month for 6 months"
         if (months == 0) {
+            boolean monthlyFound = false;
             m = MONTHLY_AMOUNT.matcher(rest);
             if (m.find()) {
                 monthly = toAmount(m.group(1));
-                problem = checkDecimals(m.group(1), problem);
+                monthlyFound = true;
+                problem = checkAmount(m.group(1), problem);
                 rest = remove(rest, m);
             }
             m = MONTHS.matcher(rest);
@@ -130,8 +132,13 @@ public class ChatQuestion {
                 months = toInt(m.group(1));
                 rest = remove(rest, m);
             }
-            if (monthly > 0 && months == 0 && problem == null) {
+            // Incomplete instalment: ask instead of silently ignoring it
+            if (problem == null && monthlyFound && monthly <= 0) {
+                problem = "The monthly payment must be more than RM0. Try: RM310/month for 6 months.";
+            } else if (problem == null && monthlyFound && months == 0) {
                 problem = "For how many months is the instalment? Try: RM310/month for 6 months.";
+            } else if (problem == null && !monthlyFound && months > 0) {
+                problem = "How much is each monthly payment? Try: RM310/month for " + months + " months.";
             }
             if (monthly == 0 || months == 0) {
                 months = 0;
@@ -148,12 +155,22 @@ public class ChatQuestion {
         String amount = null;
         if (m.find()) {
             amount = m.group(1) != null ? m.group(1) : m.group(2);
+            // Two different prices ("RM500 or RM700"): ask which one
+            if (m.find()) {
+                String otherPrice = m.group(1) != null ? m.group(1) : m.group(2);
+                if (problem == null && toAmount(otherPrice) != toAmount(amount)) {
+                    problem = "I see two prices (RM" + amount + " and RM" + otherPrice
+                            + "). Which one should I check?";
+                }
+            }
         } else if (priced.find()) {
             amount = priced.group(1);
         } else if (bare.find()) {
-            if (bare.group(1).replace(",", "").length() >= 3) {
-                amount = bare.group(1);
-            } else if (BUY_WORDS.matcher(text).find() && problem == null) {
+            // A number without RM may be a model number ("RTX 4060", "iPhone 17"),
+            // so Mr. Wise asks instead of guessing
+            boolean aboutBuying = BUY_WORDS.matcher(text).find()
+                    || findItem(ITEM_AT_START, text) != null;
+            if (aboutBuying && problem == null) {
                 problem = "Is RM" + bare.group(1) + " the price? If so, please type it as RM"
                         + bare.group(1) + ". If it's a model number, tell me the price too.";
             }
@@ -161,7 +178,7 @@ public class ChatQuestion {
         if (amount != null) {
             price = toAmount(amount);
             hasPrice = true;
-            problem = checkDecimals(amount, problem);
+            problem = checkAmount(amount, problem);
         }
 
         // 4. Item name
@@ -242,8 +259,13 @@ public class ChatQuestion {
         return item;
     }
 
-    // Money has at most 2 decimal places (RM500.999 is not a valid amount)
-    private static String checkDecimals(String value, String problem) {
+    // Commas must group thousands (RM1,200 is fine, RM1,2,00 is not)
+    // and money has at most 2 decimal places (RM500.999 is not valid)
+    private static String checkAmount(String value, String problem) {
+        if (problem == null && value.contains(",")
+                && !value.matches("\\d{1,3}(,\\d{3})+(\\.\\d+)?")) {
+            return "RM" + value + " doesn't look right. Please type the price like RM1,200 or RM1200.";
+        }
         int dot = value.indexOf('.');
         if (problem == null && dot >= 0 && value.length() - dot - 1 > 2) {
             return "RM" + value + " has too many decimal places. Please use at most 2, like RM"
