@@ -1,9 +1,8 @@
-//Store one purchase analysis 
 package com.spendwise.history;
 
 public class PurchaseRecord {
-    
-    //Instance variables
+
+    // Instance variables
     private String date;
     private String itemName;
     private double price;
@@ -11,9 +10,39 @@ public class PurchaseRecord {
     private String savingResult;
     private String installmentResult;
     private String recommendation;
-    
-    //Constructor
-    public PurchaseRecord(String date, String itemName, double price, String cashResult, String savingResult, String installmentResult, String recommendation){
+    private String category;
+    private String aiAdvice;
+    private String advisorUsed;
+
+    // Original constructor for backward compatibility
+    public PurchaseRecord(
+            String date,
+            String itemName,
+            double price,
+            String cashResult,
+            String savingResult,
+            String installmentResult,
+            String recommendation) {
+
+        this(date, itemName, price,
+                cashResult, savingResult,
+                installmentResult, recommendation,
+                "Unknown", "", "");
+    }
+
+    // New constructor
+    public PurchaseRecord(
+            String date,
+            String itemName,
+            double price,
+            String cashResult,
+            String savingResult,
+            String installmentResult,
+            String recommendation,
+            String category,
+            String aiAdvice,
+            String advisorUsed) {
+
         this.date = date;
         this.itemName = itemName;
         this.price = price;
@@ -21,34 +50,49 @@ public class PurchaseRecord {
         this.savingResult = savingResult;
         this.installmentResult = installmentResult;
         this.recommendation = recommendation;
+        this.category = category;
+        this.aiAdvice = aiAdvice;
+        this.advisorUsed = advisorUsed;
     }
-    
-    //Getter methods 
-    public String getDate(){
+
+    // Existing getter methods
+    public String getDate() {
         return date;
     }
-    
-    public String getItemName(){
+
+    public String getItemName() {
         return itemName;
     }
-    
-    public double getPrice(){
+
+    public double getPrice() {
         return price;
     }
-    
-    public String cashResult(){
+
+    public String cashResult() {
         return cashResult;
     }
-    
-    public String savingResult(){
+
+    public String savingResult() {
         return savingResult;
     }
-    
-    public String installmentResult(){
+
+    public String installmentResult() {
         return installmentResult;
     }
-    
-    public String recommendation(){
+
+    public String recommendation() {
         return recommendation;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public String getAiAdvice() {
+        return aiAdvice;
+    }
+
+    public String getAdvisorUsed() {
+        return advisorUsed;
     }
 }
