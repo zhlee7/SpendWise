@@ -16,7 +16,15 @@ public class ChatQuestionTest {
             "How is my spending this month?",
             "Will my money last?",
             "What should I buy first?",
-            "Tell me a joke"
+            "Tell me a joke",
+            // Edge cases from the code review
+            "Can I buy RM-500 headphones?",
+            "Can I buy an iPhone 17?",
+            "iPhone 17 for RM5999",
+            "Laptop RM3600 with 72 x RM50",
+            "Phone RM500.999",
+            "Pen for 5",
+            "Camera RM2400, RM210/month"
         };
 
         for (int i = 0; i < messages.length; i++) {
@@ -24,6 +32,9 @@ public class ChatQuestionTest {
             System.out.printf("%-60s -> %-8s item=%-12s price=%.2f months=%d monthly=%.2f%n",
                     messages[i], q.getType(), q.getItemName(), q.getPrice(),
                     q.getInstalmentMonths(), q.getInstalmentPayment());
+            if (q.getProblem() != null) {
+                System.out.println("      Mr. Wise asks: " + q.getProblem());
+            }
         }
     }
 }

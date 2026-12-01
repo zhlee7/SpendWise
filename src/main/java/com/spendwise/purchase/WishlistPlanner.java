@@ -35,7 +35,12 @@ public class WishlistPlanner {
         if (best instanceof SavingsPlan) {
             int months = ((SavingsPlan) best).getMonthsToSave(
                     analysis.getAvailableSavings(), analysis.getMonthlyAvailableFunds());
-            return months < 0 ? null : LocalDate.now().plusMonths(months);
+            if (months < 0) {
+                return null;
+            }
+            // "Save first" was chosen because buying today is not safe,
+            // so the earliest buy date is at least one month away
+            return LocalDate.now().plusMonths(Math.max(1, months));
         }
         return LocalDate.now();
     }
@@ -43,6 +48,9 @@ public class WishlistPlanner {
     // Short status shown next to each item
     public String getStatus(PurchaseAnalysis analysis) {
         PaymentOption best = analysis.getRecommendedOption();
+        if (!analysis.hasEnoughData()) {
+            return "Need data";
+        }
         if (best == null) {
             return "Not yet";
         }
@@ -52,8 +60,7 @@ public class WishlistPlanner {
         if (best instanceof InstallmentPlan) {
             return "Instalment";
         }
-        LocalDate date = getBuyDate(analysis);
-        return date == null || !date.isAfter(LocalDate.now()) ? "Buy now" : "Save first";
+        return "Save first";
     }
 
     // Item positions sorted by buy date (earliest first), cheaper first on ties.

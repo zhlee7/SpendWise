@@ -30,7 +30,12 @@ public class RuleBasedAdvisor extends AIAdvisor {
         String advice = "";
 
         // 1. Verdict
-        if (recommended == null) {
+        if (!analysis.hasEnoughData()) {
+            advice += line("Verdict", "Can't tell yet");
+            advice += line("Reason", "No spending recorded this month, so I can't predict safely");
+            advice += line("Tip", "Add a few expenses first, then ask again");
+            return advice.trim();
+        } else if (recommended == null) {
             advice += line("Verdict", "Don't buy yet");
             advice += line("Reason", "Not enough savings, and nothing left to save each month");
         } else if (recommended instanceof CashPayment) {
@@ -44,14 +49,14 @@ public class RuleBasedAdvisor extends AIAdvisor {
         // 2. Target date and extra cost of the recommended option
         if (recommended instanceof SavingsPlan) {
             SavingsPlan plan = (SavingsPlan) recommended;
-            int months = plan.getMonthsToSave(savings, monthlyFunds);
+            int months = Math.max(1, plan.getMonthsToSave(savings, monthlyFunds));
 
             advice += line("Target date", formatDate(LocalDate.now().plusMonths(months))
                     + " (save " + money(monthlyFunds) + "/mo for " + plural(months, "month") + ")");
             advice += line("Extra cost", "RM 0 (same as cash price)");
 
             // 3. Faster goal: spend a little less every day
-            int fasterMonths = plan.getMonthsToSave(savings, monthlyFunds + DAILY_CUT * 30);
+            int fasterMonths = Math.max(1, plan.getMonthsToSave(savings, monthlyFunds + DAILY_CUT * 30));
             if (fasterMonths < months) {
                 advice += line("Faster goal", "Cut " + money(DAILY_CUT) + "/day -> buy "
                         + plural(months - fasterMonths, "month") + " earlier ("
@@ -71,7 +76,8 @@ public class RuleBasedAdvisor extends AIAdvisor {
         }
 
         // 4. Money available now (emergency reserve already protected)
-        advice += line("Spendable now", money(savings) + " (emergency reserve kept)");
+        advice += line("Safe to spend", money(savings) + " now (reserve + rest of month kept)");
+        advice += line("Monthly spare", "~" + money(monthlyFunds) + " (estimate, not guaranteed)");
 
         // 5. Instalment check, if the user entered one and it was not chosen
         for (int i = 0; i < analysis.getOptionCount(); i++) {
@@ -81,7 +87,10 @@ public class RuleBasedAdvisor extends AIAdvisor {
                 InstallmentPlan plan = (InstallmentPlan) option;
                 double over = plan.getMonthlyPayment() - monthlyFunds;
 
-                if (over > 0) {
+                if (plan.getMonthlyPayment() > savings) {
+                    advice += line("Instalment", "Can't safely pay the first "
+                            + money(plan.getMonthlyPayment()) + " now");
+                } else if (over > 0) {
                     advice += line("Instalment", money(over) + "/mo over your budget");
                 } else if (plan.getExtraCost() > 0.01) {
                     advice += line("Instalment", "Fits budget, but costs "

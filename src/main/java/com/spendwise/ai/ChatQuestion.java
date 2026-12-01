@@ -19,26 +19,38 @@ public class ChatQuestion {
     public static final String SPENDING = "SPENDING";
     public static final String WISHLIST = "WISHLIST";
     public static final String GENERAL = "GENERAL";
+    public static final String UNCLEAR = "UNCLEAR";   // Mr. Wise asks the user to check the numbers
 
-    private static final String NUMBER = "(\\d[\\d,]*(?:\\.\\d{1,2})?)";
+    // Any decimals are captured, so RM500.999 can be rejected instead of cut to RM500.99
+    private static final String NUMBER = "(\\d[\\d,]*(?:\\.\\d+)?)";
     private static final int FLAGS = Pattern.CASE_INSENSITIVE;
 
     // 12 x RM210  /  12x210
     private static final Pattern MONTHS_TIMES_AMOUNT = Pattern.compile(
-            "\\b(\\d{1,2})\\s*[x\\u00d7]\\s*(?:rm\\s*)?" + NUMBER, FLAGS);
+            "\\b(\\d{1,3})\\s*[x\\u00d7]\\s*(?:rm\\s*)?" + NUMBER, FLAGS);
     // RM210 x 12
     private static final Pattern AMOUNT_TIMES_MONTHS = Pattern.compile(
-            "(?:rm\\s*)?" + NUMBER + "\\s*[x\\u00d7]\\s*(\\d{1,2})\\b", FLAGS);
+            "(?:rm\\s*)?" + NUMBER + "\\s*[x\\u00d7]\\s*(\\d{1,3})\\b", FLAGS);
     // RM310/month, RM310 per month, RM310 monthly
     private static final Pattern MONTHLY_AMOUNT = Pattern.compile(
             "(?:rm\\s*)?" + NUMBER + "\\s*(?:/\\s*(?:mo|month)|per\\s+month|a\\s+month|each\\s+month|monthly)", FLAGS);
     // 6 months, 6-month, 6 mo
     private static final Pattern MONTHS = Pattern.compile(
-            "\\b(\\d{1,2})\\s*-?\\s*(?:months?|mos?)\\b", FLAGS);
+            "\\b(\\d{1,3})\\s*-?\\s*(?:months?|mos?)\\b", FLAGS);
     // RM1800 / 1800 ringgit / 1800rm
     private static final Pattern MONEY = Pattern.compile(
             "rm\\s*" + NUMBER + "|" + NUMBER + "\\s*(?:rm|ringgit)\\b", FLAGS);
+    // A number without RM only counts as a price after a price word ("for 500", "costs 500")
+    // or when it has 3+ digits, so "iPhone 17" is not read as RM17
+    private static final Pattern PRICED_NUMBER = Pattern.compile(
+            "\\b(?:for|at|costs?|costing|worth|priced|price|is)\\s+" + NUMBER + "\\b", FLAGS);
     private static final Pattern BARE_NUMBER = Pattern.compile("\\b" + NUMBER + "\\b");
+    // RM-500, -RM500, -500 (but not "6-month")
+    private static final Pattern NEGATIVE = Pattern.compile(
+            "rm\\s*-\\s*\\d|(?<![\\w.])-\\s*(?:rm\\s*)?\\d", FLAGS);
+    // Words that show the user wants to buy something
+    private static final Pattern BUY_WORDS = Pattern.compile(
+            "\\b(?:buy|get|purchase|afford|price|cost|costs|rm)\\b", FLAGS);
     // "buy a new laptop for", "afford the phone at"
     private static final Pattern ITEM = Pattern.compile(
             "(?:buy|get|purchase|afford)\\s+(?:a\\s+|an\\s+|the\\s+|some\\s+|my\\s+|this\\s+)?(?:new\\s+)?"
@@ -51,7 +63,7 @@ public class ChatQuestion {
             + "(?=\\s+(?:costing|worth|priced|at|for)\\b|\\s*rm|\\s*\\d|\\s*[?.!,]|$)", FLAGS);
     // "Laptop 1800, ..." (item name written first)
     private static final Pattern ITEM_AT_START = Pattern.compile(
-            "^\\s*([a-z][a-z\\- ]{1,30}?)\\s*(?:rm|\\d)", FLAGS);
+            "^\\s*([a-z][a-z\\- ]{1,30}?)\\s*(?:(?:for|at|costs?)\\s+)?(?:rm|\\d)", FLAGS);
 
     private final String text;
     private final String type;
@@ -59,9 +71,11 @@ public class ChatQuestion {
     private final double price;
     private final int instalmentMonths;      // 0 = not found
     private final double instalmentPayment;  // 0 = not found
+    private final String problem;            // null = numbers are clear
 
     private ChatQuestion(String text, String type, String itemName, double price,
-                         int instalmentMonths, double instalmentPayment) {
+                         int instalmentMonths, double instalmentPayment, String problem) {
+        this.problem = problem;
         this.text = text;
         this.type = type;
         this.itemName = itemName;
@@ -79,18 +93,28 @@ public class ChatQuestion {
         double monthly = 0;
 
         // 1. Instalment written as "12 x RM210" or "RM210 x 12"
+        // "12 x 210" is read as months x amount; if the first number is too big
+        // to be months ("210 x 12"), the other order is tried. Months over 60 are
+        // kept so InstallmentPlan can reject them with a clear message.
+        String problem = null;
+        if (NEGATIVE.matcher(text).find()) {
+            problem = "Prices and payments can't be negative. Please type a positive amount, like RM500.";
+        }
+
         Matcher m = MONTHS_TIMES_AMOUNT.matcher(rest);
-        if (m.find() && toInt(m.group(1)) <= 60) {
+        Matcher other = AMOUNT_TIMES_MONTHS.matcher(rest);
+        boolean first = m.find();
+        boolean second = other.find();
+        if (first && (toInt(m.group(1)) <= 60 || !second || toInt(other.group(2)) > 60)) {
             months = toInt(m.group(1));
             monthly = toAmount(m.group(2));
+            problem = checkDecimals(m.group(2), problem);
             rest = remove(rest, m);
-        } else {
-            m = AMOUNT_TIMES_MONTHS.matcher(rest);
-            if (m.find() && toInt(m.group(2)) <= 60) {
-                monthly = toAmount(m.group(1));
-                months = toInt(m.group(2));
-                rest = remove(rest, m);
-            }
+        } else if (second) {
+            monthly = toAmount(other.group(1));
+            months = toInt(other.group(2));
+            problem = checkDecimals(other.group(1), problem);
+            rest = remove(rest, other);
         }
 
         // 2. Instalment written as "RM310/month for 6 months"
@@ -98,12 +122,16 @@ public class ChatQuestion {
             m = MONTHLY_AMOUNT.matcher(rest);
             if (m.find()) {
                 monthly = toAmount(m.group(1));
+                problem = checkDecimals(m.group(1), problem);
                 rest = remove(rest, m);
             }
             m = MONTHS.matcher(rest);
             if (m.find()) {
                 months = toInt(m.group(1));
                 rest = remove(rest, m);
+            }
+            if (monthly > 0 && months == 0 && problem == null) {
+                problem = "For how many months is the instalment? Try: RM310/month for 6 months.";
             }
             if (monthly == 0 || months == 0) {
                 months = 0;
@@ -115,15 +143,25 @@ public class ChatQuestion {
         double price = 0;
         boolean hasPrice = false;
         m = MONEY.matcher(rest);
+        Matcher priced = PRICED_NUMBER.matcher(rest);
+        Matcher bare = BARE_NUMBER.matcher(rest);
+        String amount = null;
         if (m.find()) {
-            price = toAmount(m.group(1) != null ? m.group(1) : m.group(2));
-            hasPrice = true;
-        } else {
-            m = BARE_NUMBER.matcher(rest);
-            if (m.find()) {
-                price = toAmount(m.group(1));
-                hasPrice = true;
+            amount = m.group(1) != null ? m.group(1) : m.group(2);
+        } else if (priced.find()) {
+            amount = priced.group(1);
+        } else if (bare.find()) {
+            if (bare.group(1).replace(",", "").length() >= 3) {
+                amount = bare.group(1);
+            } else if (BUY_WORDS.matcher(text).find() && problem == null) {
+                problem = "Is RM" + bare.group(1) + " the price? If so, please type it as RM"
+                        + bare.group(1) + ". If it's a model number, tell me the price too.";
             }
+        }
+        if (amount != null) {
+            price = toAmount(amount);
+            hasPrice = true;
+            problem = checkDecimals(amount, problem);
         }
 
         // 4. Item name
@@ -143,6 +181,8 @@ public class ChatQuestion {
         String type;
         if (containsAny(lower, "wishlist", "wish list", "buy first", "what should i buy", "priority")) {
             type = WISHLIST;
+        } else if (problem != null) {
+            type = UNCLEAR;
         } else if (hasPrice) {
             type = PURCHASE;   // a price of 0 is still checked, so the user sees why it is invalid
         } else if (containsAny(lower, "spend", "budget", "money", "last", "saving", "save",
@@ -152,7 +192,7 @@ public class ChatQuestion {
             type = GENERAL;
         }
 
-        return new ChatQuestion(text, type, capitalise(item), price, months, monthly);
+        return new ChatQuestion(text, type, capitalise(item), price, months, monthly, problem);
     }
 
     // Getter methods
@@ -180,6 +220,11 @@ public class ChatQuestion {
         return instalmentPayment;
     }
 
+    // What Mr. Wise should ask the user to check (only for UNCLEAR questions)
+    public String getProblem() {
+        return problem;
+    }
+
     // ---------- Helpers ----------
 
     // Return the item name found by this pattern, or null
@@ -195,6 +240,16 @@ public class ChatQuestion {
             return null;
         }
         return item;
+    }
+
+    // Money has at most 2 decimal places (RM500.999 is not a valid amount)
+    private static String checkDecimals(String value, String problem) {
+        int dot = value.indexOf('.');
+        if (problem == null && dot >= 0 && value.length() - dot - 1 > 2) {
+            return "RM" + value + " has too many decimal places. Please use at most 2, like RM"
+                    + value.substring(0, dot + 3) + ".";
+        }
+        return problem;
     }
 
     private static String remove(String text, Matcher m) {

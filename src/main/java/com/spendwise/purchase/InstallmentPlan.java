@@ -69,11 +69,13 @@ public class InstallmentPlan extends PaymentOption {
         return monthlyPayment;
     }
 
-    // Affordable only if the monthly payment fits the monthly budget
+    // Affordable only if the first payment can be paid now
+    // and every monthly payment fits the monthly budget
     @Override
     public boolean isAffordable(double availableSavings,
                                 double monthlyAvailableFunds) {
-        return monthlyPayment <= monthlyAvailableFunds;
+        return monthlyPayment <= availableSavings
+                && monthlyPayment <= monthlyAvailableFunds;
     }
 
     @Override
@@ -86,6 +88,12 @@ public class InstallmentPlan extends PaymentOption {
 
         if (isAffordable(availableSavings, monthlyAvailableFunds)) {
             return "Affordable. " + costText;
+        }
+
+        if (monthlyPayment > availableSavings) {
+            return String.format(
+                "Not affordable. %s You need RM %.2f more now for the first payment.",
+                costText, monthlyPayment - availableSavings);
         }
 
         return String.format(

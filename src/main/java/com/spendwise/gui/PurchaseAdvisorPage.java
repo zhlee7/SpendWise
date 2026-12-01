@@ -358,7 +358,9 @@ public class PurchaseAdvisorPage extends JPanel {
         PaymentOption best = analysis.getRecommendedOption();
         box.add(UIComponents.caption(analysis.getPurchase().getItemName().toUpperCase(Locale.ROOT)
                 + "  ·  " + money(analysis.getPurchase().getPrice())));
-        box.add(UIComponents.label(verdict(best) + "  ·  " + buyDateText(analysis),
+        String headline = analysis.hasEnoughData() ? verdict(best) + "  ·  " + buyDateText(analysis)
+                : "Can't tell yet  ·  add some expenses first";
+        box.add(UIComponents.label(headline,
                 ThemeManager.HEADING, ThemeManager.TEXT));
         gap(box, 8);
 
@@ -395,7 +397,9 @@ public class PurchaseAdvisorPage extends JPanel {
 
         LocalDate date = analysis.getSurvivalDate(index);
         boolean early = date != null && date.isBefore(YearMonth.now().atEndOfMonth());
-        body.add(UIComponents.label("Lasts to " + shortDate(date), ThemeManager.SMALL,
+        String lasts = date != null ? "Lasts to " + shortDate(date)
+                : analysis.hasEnoughData() ? "Lasts: no limit" : "Lasts: no data yet";
+        body.add(UIComponents.label(lasts, ThemeManager.SMALL,
                 early ? ThemeManager.DANGER_TEXT : ThemeManager.MUTED));
         tile.add(body, BorderLayout.CENTER);
         return tile;
@@ -420,8 +424,11 @@ public class PurchaseAdvisorPage extends JPanel {
         head.add(titleRow);
         gap(head, 4);
         try {
-            head.add(UIComponents.caption("Spendable now: " + money(predictor.getSpendableBalance(
-                    settings.getEmergencyReserve()))));
+            double safe = analyzer.getSafeToSpendNow();
+            head.add(UIComponents.caption("Safe to spend now: "
+                    + (Double.isNaN(safe) ? "need spending data" : money(safe))));
+            head.add(UIComponents.caption("Spare each month: ~"
+                    + money(analyzer.estimateMonthlyAvailableFunds()) + " (estimate)"));
             head.add(UIComponents.caption("Money lasts to: " + shortDate(analyzer.predictSurvivalDate(0))));
         } catch (InvalidAmountException ex) {
             head.add(UIComponents.caption(ex.getMessage()));
@@ -484,7 +491,8 @@ public class PurchaseAdvisorPage extends JPanel {
             if (status.equals("Save first")) {
                 info.add(pill("From " + shortDate(planner.getBuyDate(analysis)), "At Risk"));
             } else {
-                info.add(pill(status, status.equals("Not yet") ? "High Risk" : "On Track"));
+                info.add(pill(status, status.equals("Not yet") ? "High Risk"
+                        : status.equals("Need data") ? "At Risk" : "On Track"));
             }
         } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
             info.add(UIComponents.caption(ex.getMessage()));
@@ -517,7 +525,11 @@ public class PurchaseAdvisorPage extends JPanel {
         addMessage(ChatMessage.fromUser(text.trim()));
         ChatQuestion question = ChatQuestion.parse(text);
 
-        if (question.getType().equals(ChatQuestion.PURCHASE)) {
+        if (question.getType().equals(ChatQuestion.UNCLEAR)) {
+            // Numbers were not clear: ask the user to check instead of guessing
+            addMessage(ChatMessage.fromWise("thinking", question.getProblem()));
+            refresh();
+        } else if (question.getType().equals(ChatQuestion.PURCHASE)) {
             answerPurchase(question.getItemName(), question.getPrice(),
                     question.getInstalmentMonths(), question.getInstalmentPayment());
         } else if (question.getType().equals(ChatQuestion.WISHLIST)) {
@@ -823,10 +835,12 @@ public class PurchaseAdvisorPage extends JPanel {
 
     private String javaReason(PurchaseAnalysis analysis) {
         PaymentOption best = analysis.getRecommendedOption();
-        if (best == null) {
+        if (!analysis.hasEnoughData()) {
+            return "You haven't recorded any spending this month, so I can't predict if your money will last.";
+        } else if (best == null) {
             return "None of the options fit your budget right now, so it's safer to wait.";
         } else if (best instanceof CashPayment) {
-            return "You have enough spendable money and it still lasts the month.";
+            return "You can pay it now and still have enough for the rest of the month.";
         } else if (best instanceof SavingsPlan) {
             return "Saving first avoids extra cost and keeps your emergency reserve safe.";
         }
@@ -857,8 +871,11 @@ public class PurchaseAdvisorPage extends JPanel {
         if (option instanceof SavingsPlan) {
             int months = ((SavingsPlan) option).getMonthsToSave(analysis.getAvailableSavings(),
                     analysis.getMonthlyAvailableFunds());
-            return months < 0 ? "Can't save yet" : months == 0 ? "Ready now"
-                    : months + (months == 1 ? " month" : " months");
+            if (months < 0) {
+                return "Can't save yet";
+            }
+            months = Math.max(1, months);   // saving takes at least one month
+            return months + (months == 1 ? " month" : " months");
         } else if (option instanceof InstallmentPlan) {
             InstallmentPlan plan = (InstallmentPlan) option;
             return plan.getMonths() + " x " + money(plan.getMonthlyPayment());
