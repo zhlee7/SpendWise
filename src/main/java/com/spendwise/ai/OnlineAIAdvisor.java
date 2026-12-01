@@ -71,8 +71,51 @@ public class OnlineAIAdvisor extends AIAdvisor {
         return list + "\n" + String.format("%-13s: %s", "AI idea", askGemini(prompt));
     }
 
+    @Override
+    public String answerQuestion(String question, SpendingSummary summary) throws AIServiceException {
+
+        String figures = facts.getSpendingAdvice(summary);
+
+        String prompt = "You are Mr. Wise, a friendly financial coach inside SpendWise, "
+                + "a budgeting app for university students in Malaysia.\n"
+                + "The student's figures calculated by the app:\n" + figures + "\n"
+                + "Balance: RM " + String.format("%.2f", summary.getBalance())
+                + ", emergency reserve: RM " + String.format("%.2f", summary.getEmergencyReserve()) + "\n\n"
+                + "Student's question: " + question + "\n\n"
+                + "Answer in at most 3 short sentences. Use only the figures above and do not invent numbers. "
+                + "If the question is not about the student's money, do not answer it: reply with one short, "
+                + "friendly sentence saying you can only help with money questions in SpendWise. "
+                + "Plain text only, no markdown.";
+
+        return String.format("%-13s: %s", "Mr. Wise", askGemini(prompt, 300));
+    }
+
     // Send a prompt to Gemini and return its reply
     private String askGemini(String prompt) throws AIServiceException {
+        return askGemini(prompt, 160);
+    }
+
+    private static final String BUSY = "Gemini is busy right now";
+
+    // Ask Gemini; if its servers are busy (HTTP 5xx), wait 2 seconds and try once more
+    private String askGemini(String prompt, int maxLength) throws AIServiceException {
+        try {
+            return sendRequest(prompt, maxLength);
+        } catch (AIServiceException e) {
+            if (e.getMessage() == null || !e.getMessage().startsWith(BUSY)) {
+                throw e;
+            }
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw e;
+            }
+            return sendRequest(prompt, maxLength);
+        }
+    }
+
+    private String sendRequest(String prompt, int maxLength) throws AIServiceException {
 
         if (apiKey == null || apiKey.isEmpty()) {
             throw new AIServiceException("API key not found in " + CONFIG_FILE + ".");
@@ -106,7 +149,7 @@ public class OnlineAIAdvisor extends AIAdvisor {
             }
 
             String reply = extractText(readAll(connection.getInputStream()));
-            return cleanReply(reply);
+            return cleanReply(reply, maxLength);
 
         } catch (IOException e) {
             throw new AIServiceException("Cannot connect to Gemini: " + e.getMessage());
@@ -125,6 +168,8 @@ public class OnlineAIAdvisor extends AIAdvisor {
             return "Model '" + model + "' not found (HTTP 404). Set GEMINI_MODEL in config.txt.";
         } else if (status == 429) {
             return "Gemini free quota used up (HTTP 429). Try again later.";
+        } else if (status >= 500) {
+            return BUSY + " (HTTP " + status + "). Try again in a minute.";
         }
         return "Gemini error (HTTP " + status + ").";
     }
@@ -181,14 +226,14 @@ public class OnlineAIAdvisor extends AIAdvisor {
     }
 
     // Make the reply one tidy line
-    private String cleanReply(String reply) throws AIServiceException {
+    private String cleanReply(String reply, int maxLength) throws AIServiceException {
         String cleaned = reply.replace("\n", " ").replace("*", "").trim();
 
         if (cleaned.isEmpty()) {
             throw new AIServiceException("Gemini gave an empty reply.");
         }
-        if (cleaned.length() > 160) {
-            cleaned = cleaned.substring(0, 157) + "...";
+        if (cleaned.length() > maxLength) {
+            cleaned = cleaned.substring(0, maxLength - 3) + "...";
         }
         return cleaned;
     }

@@ -55,6 +55,9 @@ public class AdvisorDemo {
             public String getSpendingAdvice(SpendingSummary s) throws AIServiceException {
                 throw new AIServiceException("No internet connection.");
             }
+            public String answerQuestion(String q, SpendingSummary s) throws AIServiceException {
+                throw new AIServiceException("No internet connection.");
+            }
         };
 
         AdvisorService service = new AdvisorService(brokenOnline, new RuleBasedAdvisor());

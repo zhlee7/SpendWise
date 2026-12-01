@@ -18,4 +18,8 @@ public abstract class AIAdvisor {
     // Advice on spending habits
     public abstract String getSpendingAdvice(SpendingSummary summary)
             throws AIServiceException;
+
+    // Answer any other money question typed in the chat
+    public abstract String answerQuestion(String question, SpendingSummary summary)
+            throws AIServiceException;
 }

@@ -17,6 +17,7 @@ public class PurchaseAnalysis {
     private final LocalDate currentSurvivalDate;
     private final PaymentOption recommendedOption;
     private final LocalDate analysisDate;
+    private final boolean enoughData;   // false = no spending data, no recommendation
 
     // Constructor
     public PurchaseAnalysis(Purchase purchase,
@@ -27,7 +28,21 @@ public class PurchaseAnalysis {
                             double monthlyAvailableFunds,
                             LocalDate currentSurvivalDate,
                             PaymentOption recommendedOption) {
+        this(purchase, options, survivalDates, optionCount, availableSavings,
+                monthlyAvailableFunds, currentSurvivalDate, recommendedOption, true);
+    }
 
+    public PurchaseAnalysis(Purchase purchase,
+                            PaymentOption[] options,
+                            LocalDate[] survivalDates,
+                            int optionCount,
+                            double availableSavings,
+                            double monthlyAvailableFunds,
+                            LocalDate currentSurvivalDate,
+                            PaymentOption recommendedOption,
+                            boolean enoughData) {
+
+        this.enoughData = enoughData;
         this.purchase = purchase;
         this.options = options;
         this.survivalDates = survivalDates;
@@ -40,6 +55,10 @@ public class PurchaseAnalysis {
     }
 
     // Getter methods
+    public boolean hasEnoughData() {
+        return enoughData;
+    }
+
     public Purchase getPurchase() {
         return purchase;
     }
@@ -104,14 +123,22 @@ public class PurchaseAnalysis {
 
     // Recommendation text
     public String getRecommendationText() {
+        if (!enoughData) {
+            return "No recommendation yet. Record a few expenses first so your spending can be predicted.";
+        }
         if (recommendedOption == null) {
             return "Not recommended to buy now. None of the options fit your budget.";
         }
         return "Recommended: " + recommendedOption.getName();
     }
 
-    // Convert to Member B's PurchaseRecord so it can be saved to file
+    // Convert to Member B's PurchaseRecord (no AI advice)
     public PurchaseRecord toPurchaseRecord() {
+        return toPurchaseRecord("", "");
+    }
+
+    // Convert to Member B's PurchaseRecord, including the advice shown to the user
+    public PurchaseRecord toPurchaseRecord(String aiAdvice, String advisorUsed) {
         return new PurchaseRecord(
             analysisDate.toString(),
             purchase.getItemName(),
@@ -119,7 +146,10 @@ public class PurchaseAnalysis {
             getSummaryOf("Cash Payment"),
             getSummaryOf("Savings Plan"),
             getSummaryOf("Instalment Plan"),
-            getRecommendationText()
+            getRecommendationText(),
+            purchase.getCategory(),
+            aiAdvice == null ? "" : aiAdvice,
+            advisorUsed == null ? "" : advisorUsed
         );
     }
 }

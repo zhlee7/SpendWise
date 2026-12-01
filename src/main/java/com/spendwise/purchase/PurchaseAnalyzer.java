@@ -29,8 +29,8 @@ public class PurchaseAnalyzer {
         this.simulation = new PurchaseSimulation(predictor, settings);
     }
 
-    // Estimate how much money is left each month:
-    // this month's income - expected spending for the whole month
+    // ESTIMATED money left each month (not guaranteed):
+    // this month's income - expected spending - monthly savings goal
     public double estimateMonthlyAvailableFunds() {
 
         LocalDate today = LocalDate.now();
@@ -39,7 +39,27 @@ public class PurchaseAnalyzer {
         double expectedSpending =
                 predictor.getAverageDailySpending() * today.lengthOfMonth();
 
-        return Math.max(0, monthlyIncome - expectedSpending);
+        return Math.max(0, monthlyIncome - expectedSpending - settings.getSavingsGoal());
+    }
+
+    // True if there is spending data, so predictions can be trusted
+    public boolean hasEnoughData() {
+        return predictor.hasSpendingData();
+    }
+
+    // Money that is safe to spend today: keeps the emergency reserve AND
+    // enough for the expected living costs until the end of the month.
+    // Uses Member C's PurchaseSimulation. Returns NaN if there is no spending data.
+    public double getSafeToSpendNow() throws InvalidAmountException {
+        double emergencyReserve = settings.getEmergencyReserve();
+        double spendable = predictor.getSpendableBalance(emergencyReserve);
+        double safeAmount = simulation.getAffordablePurchaseAmount(
+                emergencyReserve, settings.getIncludeInAverage());
+
+        if (Double.isNaN(safeAmount)) {
+            return spendable == 0 ? 0 : Double.NaN;
+        }
+        return Math.min(spendable, safeAmount);
     }
 
     // Predict the date the money runs out after paying a certain amount now.
@@ -84,8 +104,13 @@ public class PurchaseAnalyzer {
             optionCount++;
         }
 
-        // Money available now after protecting the emergency reserve
-        double availableSavings = predictor.getSpendableBalance(emergencyReserve);
+        // Money that is safe to use now (reserve + rest of month protected).
+        // Without spending data we cannot predict, so no option is recommended.
+        boolean enoughData = hasEnoughData();
+        double availableSavings = getSafeToSpendNow();
+        if (Double.isNaN(availableSavings)) {
+            availableSavings = predictor.getSpendableBalance(emergencyReserve);
+        }
 
         // Survival date for each option (polymorphism: getUpfrontPayment()
         // returns a different amount for each subclass)
@@ -97,13 +122,15 @@ public class PurchaseAnalyzer {
 
         LocalDate currentSurvivalDate = predictSurvivalDate(0);
 
-        PaymentOption recommended = chooseRecommendation(
-                options, survivalDates, optionCount,
-                availableSavings, monthlyAvailableFunds);
+        PaymentOption recommended = null;
+        if (enoughData) {
+            recommended = chooseRecommendation(options, survivalDates, optionCount,
+                    availableSavings, monthlyAvailableFunds);
+        }
 
         return new PurchaseAnalysis(purchase, options, survivalDates, optionCount,
                 availableSavings, monthlyAvailableFunds,
-                currentSurvivalDate, recommended);
+                currentSurvivalDate, recommended, enoughData);
     }
 
     // Business rules for choosing the recommended option
@@ -161,10 +188,12 @@ public class PurchaseAnalyzer {
         return null;
     }
 
-    // True if the money is predicted to last until the end of this month
+    // True if the money is predicted to last until the end of this month.
+    // Only called when there is spending data, so null here means the date
+    // is too far away to calculate (the money lasts practically forever).
     private boolean lastsUntilMonthEnd(LocalDate survivalDate) {
         if (survivalDate == null) {
-            return true; // not enough data, do not block the option
+            return true;
         }
         LocalDate monthEnd = YearMonth.now().atEndOfMonth();
         return !survivalDate.isBefore(monthEnd);
