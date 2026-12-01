@@ -1,6 +1,7 @@
 package com.spendwise.gui;
 
 import com.spendwise.budget.FinancialSettings;
+import com.spendwise.history.PurchaseHistoryManager;
 import com.spendwise.purchase.WishlistItem;
 import com.spendwise.purchase.WishlistManager;
 import com.spendwise.transaction.TransactionManager;
@@ -13,7 +14,8 @@ import javax.swing.*;
 
 /**
  * Test window for Member D's "Ask Mr. Wise" page (sample data only).
- * The wishlist is saved to a temporary file, not data/wishlist.txt.
+ * The wishlist is saved to a temporary file, not data/wishlist.txt,
+ * and purchase history is kept in memory only.
  */
 public class PurchaseAdvisorPageDemo {
 
@@ -35,7 +37,8 @@ public class PurchaseAdvisorPageDemo {
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.setSize(1240, 820);
         frame.setMinimumSize(new Dimension(980, 620));
-        page = new PurchaseAdvisorPage(transactions, settings, wishlist);
+        page = new PurchaseAdvisorPage(transactions, settings, wishlist,
+                new PurchaseHistoryManager(), false);
         rebuild();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);

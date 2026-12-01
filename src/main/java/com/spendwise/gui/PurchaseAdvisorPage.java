@@ -8,6 +8,7 @@ import com.spendwise.ai.SpendingSummary;
 import com.spendwise.budget.FinancialSettings;
 import com.spendwise.exception.InvalidAmountException;
 import com.spendwise.exception.InvalidPaymentPlanException;
+import com.spendwise.history.PurchaseHistoryManager;
 import com.spendwise.purchase.CashPayment;
 import com.spendwise.purchase.InstallmentPlan;
 import com.spendwise.purchase.PaymentOption;
@@ -18,6 +19,7 @@ import com.spendwise.purchase.SavingsPlan;
 import com.spendwise.purchase.WishlistItem;
 import com.spendwise.purchase.WishlistManager;
 import com.spendwise.purchase.WishlistPlanner;
+import com.spendwise.storage.FileManager;
 import com.spendwise.survival.SurvivalPredictor;
 import com.spendwise.transaction.TransactionManager;
 import java.awt.*;
@@ -39,6 +41,7 @@ public class PurchaseAdvisorPage extends JPanel {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final int MAX_MESSAGES = 100;
+    private static final int WISHLIST_WIDTH = 300;
     // Short button labels and the full questions they send
     private static final String[] SUGGESTION_LABELS = {
         "Laptop for RM1800?", "Phone on instalment?", "My spending", "Will my money last?"
@@ -58,6 +61,8 @@ public class PurchaseAdvisorPage extends JPanel {
     private final AdvisorService advisor;
     private final WishlistManager wishlist;
     private final WishlistPlanner planner;
+    private final PurchaseHistoryManager history;   // Member B's purchase history
+    private final boolean saveHistoryToFile;
 
     // Chat history: plain array with a counter
     private final ChatMessage[] messages = new ChatMessage[MAX_MESSAGES];
@@ -67,23 +72,29 @@ public class PurchaseAdvisorPage extends JPanel {
     private boolean wishlistOpen = false;
     private boolean narrow = false;        // chat area too small for side-by-side tiles
     private boolean twoRowChips = false;   // chat area too small for one row of suggestions
+    private boolean sideBySide = true;     // room for chat and wishlist next to each other
     private String draft = "";
 
     // Swing components rebuilt on every refresh
     private JTextField input;
     private JScrollPane chatScroll;
 
-    // Uses data/wishlist.txt
+    // Uses data/wishlist.txt and data/purchase_history.txt
     public PurchaseAdvisorPage(TransactionManager transactions, FinancialSettings settings) {
-        this(transactions, settings, new WishlistManager());
+        this(transactions, settings, new WishlistManager(), loadHistory(), true);
     }
 
+    // For the main window: share the same wishlist and history objects with other pages.
+    // saveHistoryToFile = false keeps history in memory only (useful for demos).
     public PurchaseAdvisorPage(TransactionManager transactions, FinancialSettings settings,
-                               WishlistManager wishlist) {
+                               WishlistManager wishlist, PurchaseHistoryManager history,
+                               boolean saveHistoryToFile) {
         super(new BorderLayout());
         this.transactions = transactions;
         this.settings = settings;
         this.wishlist = wishlist;
+        this.history = history;
+        this.saveHistoryToFile = saveHistoryToFile;
         this.predictor = new SurvivalPredictor(transactions);
         this.analyzer = new PurchaseAnalyzer(transactions, predictor, settings);
         this.planner = new WishlistPlanner(wishlist, analyzer);
@@ -100,11 +111,21 @@ public class PurchaseAdvisorPage extends JPanel {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
                 int width = chatWidth();
-                if ((width < 620) != narrow || (width < 900) != twoRowChips) {
+                if ((width < 620) != narrow || (width < 900) != twoRowChips
+                        || hasRoomForBoth() != sideBySide) {
                     refresh();
                 }
             }
         });
+    }
+
+    // Load Member B's saved purchase history (empty if the file cannot be read)
+    private static PurchaseHistoryManager loadHistory() {
+        try {
+            return FileManager.loadPurchaseHistory();
+        } catch (IOException ex) {
+            return new PurchaseHistoryManager();
+        }
     }
 
     // Approximate width of the chat column (large before the page is shown)
@@ -112,7 +133,26 @@ public class PurchaseAdvisorPage extends JPanel {
         if (getWidth() <= 0) {
             return 1000;
         }
-        return getWidth() - 40 - (wishlistOpen ? 312 : 0);
+        return getWidth() - 40 - (wishlistOpen && hasRoomForBoth() ? WISHLIST_WIDTH + 12 : 0);
+    }
+
+    // Chat needs about 420 px next to the wishlist; otherwise the wishlist covers the chat
+    private boolean hasRoomForBoth() {
+        return getWidth() <= 0 || getWidth() >= 40 + WISHLIST_WIDTH + 12 + 420;
+    }
+
+    // In a small window the wishlist hides the chat, so go back to the chat for the answer
+    private void closeWishlistIfCovering() {
+        if (!hasRoomForBoth()) {
+            wishlistOpen = false;
+        }
+    }
+
+    // Open the wishlist only when it will not hide the chat
+    private void showWishlistBesideChat() {
+        if (hasRoomForBoth()) {
+            wishlistOpen = true;
+        }
     }
 
     // Lets another page (e.g. the Dashboard simulation) open this page with a price
@@ -128,6 +168,8 @@ public class PurchaseAdvisorPage extends JPanel {
             draft = input.getText();
         }
         removeAll();
+        sideBySide = hasRoomForBoth();
+        boolean wishlistOnly = wishlistOpen && !sideBySide;
         narrow = chatWidth() < 620;
         twoRowChips = chatWidth() < 900;
 
@@ -149,8 +191,13 @@ public class PurchaseAdvisorPage extends JPanel {
         clear.setEnabled(!busy);
         clear.addActionListener(e -> clearChat());
         buttons.add(clear);
-        JButton toggle = UIComponents.button(wishlistOpen ? "Hide wishlist"
-                : "My wishlist (" + wishlist.getItemCount() + ")");
+        String toggleText = "My wishlist (" + wishlist.getItemCount() + ")";
+        if (wishlistOnly) {
+            toggleText = "Back to chat";
+        } else if (wishlistOpen) {
+            toggleText = "Hide wishlist";
+        }
+        JButton toggle = UIComponents.button(toggleText);
         toggle.addActionListener(e -> {
             wishlistOpen = !wishlistOpen;
             refresh();
@@ -160,9 +207,14 @@ public class PurchaseAdvisorPage extends JPanel {
         content.add(header, BorderLayout.NORTH);
 
         JPanel body = UIComponents.panel(new BorderLayout(12, 0));
-        body.add(chatCard(), BorderLayout.CENTER);
-        if (wishlistOpen) {
-            body.add(wishlistCard(), BorderLayout.EAST);
+        if (wishlistOnly) {
+            // Small window: the wishlist takes the whole area instead of squeezing the chat
+            body.add(wishlistCard(), BorderLayout.CENTER);
+        } else {
+            body.add(chatCard(), BorderLayout.CENTER);
+            if (wishlistOpen) {
+                body.add(wishlistCard(), BorderLayout.EAST);
+            }
         }
         content.add(body, BorderLayout.CENTER);
 
@@ -277,13 +329,23 @@ public class PurchaseAdvisorPage extends JPanel {
         }
         if (msg.question != null && !busy) {
             gap(body, 8);
+            JPanel actions = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
             if (msg.addedToWishlist) {
-                body.add(UIComponents.caption("Added to your wishlist"));
+                actions.add(UIComponents.caption("In your wishlist"));
             } else {
                 JButton add = smallButton("+ Add to wishlist", true);
                 add.addActionListener(e -> addToWishlist(msg));
-                body.add(add);
+                actions.add(add);
             }
+            if (msg.savedToHistory) {
+                actions.add(UIComponents.caption("  Saved to history"));
+            } else {
+                JButton save = smallButton("Save to history", false);
+                save.setToolTipText("Save this analysis to your purchase history");
+                save.addActionListener(e -> saveToHistory(msg));
+                actions.add(save);
+            }
+            body.add(actions);
         }
         bubble.add(body, BorderLayout.CENTER);
         row.add(bubble, BorderLayout.CENTER);
@@ -343,7 +405,9 @@ public class PurchaseAdvisorPage extends JPanel {
 
     private JPanel wishlistCard() {
         JPanel card = UIComponents.card(new BorderLayout(0, 10));
-        card.setPreferredSize(new Dimension(300, 100));
+        if (sideBySide) {
+            card.setPreferredSize(new Dimension(WISHLIST_WIDTH, 100));
+        }
 
         JPanel head = vertical();
         JPanel titleRow = UIComponents.panel(new BorderLayout());
@@ -449,6 +513,7 @@ public class PurchaseAdvisorPage extends JPanel {
         if (input != null) {
             input.setText("");
         }
+        closeWishlistIfCovering();
         addMessage(ChatMessage.fromUser(text.trim()));
         ChatQuestion question = ChatQuestion.parse(text);
 
@@ -469,6 +534,7 @@ public class PurchaseAdvisorPage extends JPanel {
             return;
         }
         String text = "Can I buy the " + item.getName() + " for " + money(item.getPrice()) + "?";
+        closeWishlistIfCovering();
         addMessage(ChatMessage.fromUser(text));
         answerPurchase(item.getName(), item.getPrice(), item.getInstalmentMonths(),
                 item.getInstalmentPayment());
@@ -565,7 +631,7 @@ public class PurchaseAdvisorPage extends JPanel {
                 rows += (i + 1) + ". " + item.getName() + ": " + buyDateText(analysis)
                         + " (" + money(item.getPrice()) + ")\n";
             }
-            wishlistOpen = true;
+            showWishlistBesideChat();
             ChatMessage reply = ChatMessage.fromWise("budgeting",
                     "Here's the order I suggest, checking each item against your money today:");
             reply.rows = rows.trim();
@@ -590,13 +656,33 @@ public class PurchaseAdvisorPage extends JPanel {
                     msg.question[2], LocalDate.now()));
             wishlist.save();
             msg.addedToWishlist = true;
-            wishlistOpen = true;
+            showWishlistBesideChat();
             addMessage(ChatMessage.fromWise("success", "Added " + name.trim() + " to your wishlist."));
         } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Wishlist", JOptionPane.ERROR_MESSAGE);
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "The wishlist could not be saved: " + ex.getMessage(),
                     "Wishlist", JOptionPane.ERROR_MESSAGE);
+        }
+        refresh();
+    }
+
+    // Save the analysis and the advice the user saw to Member B's purchase history
+    private void saveToHistory(ChatMessage msg) {
+        try {
+            history.addRecord(msg.analysis.toPurchaseRecord(msg.text, msg.source));
+            msg.savedToHistory = true;
+            if (saveHistoryToFile) {
+                FileManager.savePurchaseHistory(history);
+            }
+            addMessage(ChatMessage.fromWise("success", "Saved " + msg.itemName
+                    + " to your purchase history."));
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Purchase history",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "The purchase history could not be saved: "
+                    + ex.getMessage(), "Purchase history", JOptionPane.ERROR_MESSAGE);
         }
         refresh();
     }
@@ -884,6 +970,7 @@ public class PurchaseAdvisorPage extends JPanel {
         double[] question;           // price, months, monthly (for "Add to wishlist")
         String itemName;
         boolean addedToWishlist;
+        boolean savedToHistory;
 
         static ChatMessage fromUser(String text) {
             ChatMessage m = new ChatMessage();

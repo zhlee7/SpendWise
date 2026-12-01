@@ -110,8 +110,13 @@ public class PurchaseAnalysis {
         return "Recommended: " + recommendedOption.getName();
     }
 
-    // Convert to Member B's PurchaseRecord so it can be saved to file
+    // Convert to Member B's PurchaseRecord (no AI advice)
     public PurchaseRecord toPurchaseRecord() {
+        return toPurchaseRecord("", "");
+    }
+
+    // Convert to Member B's PurchaseRecord, including the advice shown to the user
+    public PurchaseRecord toPurchaseRecord(String aiAdvice, String advisorUsed) {
         return new PurchaseRecord(
             analysisDate.toString(),
             purchase.getItemName(),
@@ -119,7 +124,10 @@ public class PurchaseAnalysis {
             getSummaryOf("Cash Payment"),
             getSummaryOf("Savings Plan"),
             getSummaryOf("Instalment Plan"),
-            getRecommendationText()
+            getRecommendationText(),
+            purchase.getCategory(),
+            aiAdvice == null ? "" : aiAdvice,
+            advisorUsed == null ? "" : advisorUsed
         );
     }
 }
