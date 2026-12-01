@@ -6,6 +6,8 @@ package com.spendwise.transaction;
 
 import java.time.LocalDate;
 import com.spendwise.exception.InvalidTransactionException;
+import java.time.YearMonth;
+
 /**
  * Tests the transaction management functionality
  * @author ziaho
@@ -21,7 +23,9 @@ public class TransactionManagerTest {
     public static void main(String[] args) throws InvalidTransactionException {
         testBasicTransactions();
         testCRUD();
+        testFinancialCalculations();
         showTestSummary();
+        
     }
 
     // Test adding income and expenses
@@ -103,6 +107,48 @@ public class TransactionManagerTest {
         checkAmount("Final balance", 775.00, manager.getBalance());
     }
 
+    // Test monthly and category-specific financial calculations
+    private static void testFinancialCalculations() throws InvalidTransactionException {
+
+        TransactionManager manager = new TransactionManager();
+
+        LocalDate today = LocalDate.now();
+        YearMonth currentMonth = YearMonth.from(today);
+        YearMonth previousMonth = currentMonth.minusMonths(1);
+
+        System.out.println("\n===== FINANCIAL CALCULATION TEST =====");
+
+        // Current month transactions
+        manager.addTransaction("INCOME", today, "Allowance", 800.00, "Monthly allowance");
+        manager.addTransaction("EXPENSE", today, "Food", 12.00, "Lunch");
+        manager.addTransaction("EXPENSE", today, "Transport", 15.00, "Grab ride");
+
+        // Previous month transactions
+        manager.addTransaction("INCOME", previousMonth.atDay(1), "Allowance", 300.00, "Previous allowance");
+        manager.addTransaction("EXPENSE", previousMonth.atDay(5), "Food", 40.00, "Previous food expenses");
+
+        // Test current month calculations
+        checkAmount("Current monthly income", 800.00, manager.getMonthlyIncome(currentMonth));
+        checkAmount("Current monthly expenses", 27.00, manager.getMonthlyExpenses(currentMonth));
+        checkAmount("Current food expenses", 12.00, manager.getTotalExpensesByCategory("Food", currentMonth));
+        checkAmount("Current transport expenses", 15.00, manager.getTotalExpensesByCategory("Transport", currentMonth));
+
+        // Test previous month calculations
+        checkAmount("Previous monthly income", 300.00, manager.getMonthlyIncome(previousMonth));
+        checkAmount("Previous monthly expenses", 40.00, manager.getMonthlyExpenses(previousMonth));
+        checkAmount("Previous food expenses", 40.00, manager.getTotalExpensesByCategory("Food", previousMonth));
+
+        // Test overall financial calculations
+        checkAmount("Overall income", 1100.00, manager.getTotalIncome());
+        checkAmount("Overall expenses", 67.00, manager.getTotalExpenses());
+        checkAmount("Overall balance", 1033.00, manager.getBalance());
+
+        // Test average daily spending
+        double expectedAverage = 27.00 / today.getDayOfMonth();
+
+        checkAmount("Average daily spending", expectedAverage, manager.getAverageDailySpending());
+    }
+    
     // Check whether a condition is true
     private static void check(String testName, boolean condition) {
 
