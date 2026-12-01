@@ -24,6 +24,7 @@ public class TransactionManagerTest {
         testBasicTransactions();
         testCRUD();
         testFinancialCalculations();
+        testValidation();
         showTestSummary();
         
     }
@@ -147,6 +148,95 @@ public class TransactionManagerTest {
         double expectedAverage = 27.00 / today.getDayOfMonth();
 
         checkAmount("Average daily spending", expectedAverage, manager.getAverageDailySpending());
+    }
+    
+    // Test invalid inputs and custom exceptions
+    private static void testValidation() throws InvalidTransactionException {
+
+        TransactionManager manager = new TransactionManager();
+        LocalDate today = LocalDate.now();
+
+        System.out.println("\n===== INPUT VALIDATION TEST =====");
+
+        // prepare a valid transaction
+        manager.addTransaction("INCOME", today, "Allowance", 800.00, "Monthly allowance");
+
+        // Test negative amount
+        try {
+            manager.addTransaction("EXPENSE", today, "Food", -50.00, "Invalid expense");
+            check("Reject negative amount", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject negative amount", true);
+        }
+
+        // Test zero amount
+        try {
+            manager.addTransaction("EXPENSE", today, "Food", 0.00, "Invalid expense");
+            check("Reject zero amount", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject zero amount", true);
+        }
+
+        // Test NaN amount
+        try {
+            manager.addTransaction("EXPENSE", today, "Food", Double.NaN, "Invalid expense");
+            check("Reject NaN amount", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject NaN amount", true);
+        }
+
+        // Test infinite amount
+        try {
+            manager.addTransaction("EXPENSE", today, "Food", Double.POSITIVE_INFINITY, "Invalid expense");
+            check("Reject infinite amount", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject infinite amount", true);
+        }
+
+        // Test future date
+        try {
+            manager.addTransaction("EXPENSE", today.plusDays(1), "Food", 20.00, "Future expense");
+            check("Reject future date", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject future date", true);
+        }
+
+        // Test invalid category
+        try {
+            manager.addTransaction("EXPENSE", today, "Invalid Category", 20.00, "Test");
+            check("Reject invalid category", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject invalid category", true);
+        }
+
+        // Test invalid description
+        try {
+            manager.addTransaction("EXPENSE", today, "Food", 20.00, "Lunch | Dinner");
+            check("Reject invalid description", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject invalid description", true);
+        }
+
+        // Test deleting nonexistent transaction
+        try {
+            manager.deleteTransaction(999);
+            check("Reject nonexistent transaction deletion", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject nonexistent transaction deletion", true);
+        }
+
+        // Test editing with invalid amount
+        try {
+            manager.editTransaction(1, "INCOME", today, "Allowance", -100.00, "Invalid income");
+            check("Reject invalid transaction editing", false);
+        } catch (InvalidTransactionException e) {
+            check("Reject invalid transaction editing", true);
+        }
+
+        // Verify that invalid operations did not affect existing data
+        check("Original transaction count preserved", manager.getTransactionCount() == 1);
+        checkAmount("Original balance preserved", 800.00, manager.getBalance());
+        check("Original description preserved", manager.findTransactionById(1).getDescription().equals("Monthly allowance"));
     }
     
     // Check whether a condition is true
