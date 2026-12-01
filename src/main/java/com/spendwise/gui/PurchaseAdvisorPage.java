@@ -326,6 +326,10 @@ public class PurchaseAdvisorPage extends JPanel {
         if (msg.source != null) {
             gap(body, 4);
             body.add(UIComponents.caption("Answered by: " + msg.source));
+            if (msg.onlineError != null && !msg.onlineError.isEmpty()) {
+                // Shows why the online AI was not used (e.g. no API key, no internet)
+                body.add(UIComponents.caption("Online AI unavailable: " + msg.onlineError));
+            }
         }
         if (msg.question != null && !busy) {
             gap(body, 8);
@@ -590,6 +594,7 @@ public class PurchaseAdvisorPage extends JPanel {
                 }
                 reply.text = why != null ? why : javaReason(analysis);
                 reply.source = advisor.getLastAdvisorUsed();
+                reply.onlineError = advisor.getLastErrorMessage();
                 finish();
             }
         }.execute();
@@ -621,6 +626,7 @@ public class PurchaseAdvisorPage extends JPanel {
                     reply.error = true;
                 }
                 reply.source = advisor.getLastAdvisorUsed();
+                reply.onlineError = advisor.getLastErrorMessage();
                 finish();
             }
         }.execute();
@@ -983,6 +989,7 @@ public class PurchaseAdvisorPage extends JPanel {
         String rows;                 // "Label : value" lines
         String mascot = "happy";
         String source;               // which advisor answered
+        String onlineError;          // why the online AI failed (empty if it worked)
         PurchaseAnalysis analysis;   // purchase result card
         double[] question;           // price, months, monthly (for "Add to wishlist")
         String itemName;

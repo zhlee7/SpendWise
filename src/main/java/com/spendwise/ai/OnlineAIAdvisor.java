@@ -95,7 +95,27 @@ public class OnlineAIAdvisor extends AIAdvisor {
         return askGemini(prompt, 160);
     }
 
+    private static final String BUSY = "Gemini is busy right now";
+
+    // Ask Gemini; if its servers are busy (HTTP 5xx), wait 2 seconds and try once more
     private String askGemini(String prompt, int maxLength) throws AIServiceException {
+        try {
+            return sendRequest(prompt, maxLength);
+        } catch (AIServiceException e) {
+            if (e.getMessage() == null || !e.getMessage().startsWith(BUSY)) {
+                throw e;
+            }
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw e;
+            }
+            return sendRequest(prompt, maxLength);
+        }
+    }
+
+    private String sendRequest(String prompt, int maxLength) throws AIServiceException {
 
         if (apiKey == null || apiKey.isEmpty()) {
             throw new AIServiceException("API key not found in " + CONFIG_FILE + ".");
@@ -148,6 +168,8 @@ public class OnlineAIAdvisor extends AIAdvisor {
             return "Model '" + model + "' not found (HTTP 404). Set GEMINI_MODEL in config.txt.";
         } else if (status == 429) {
             return "Gemini free quota used up (HTTP 429). Try again later.";
+        } else if (status >= 500) {
+            return BUSY + " (HTTP " + status + "). Try again in a minute.";
         }
         return "Gemini error (HTTP " + status + ").";
     }
