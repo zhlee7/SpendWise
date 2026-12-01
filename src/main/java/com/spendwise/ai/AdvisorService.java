@@ -47,6 +47,25 @@ public class AdvisorService {
         return useBackupForSpending(summary);
     }
 
+    public String answerQuestion(String question, SpendingSummary summary) {
+        if (primaryAdvisor != null) {
+            try {
+                String answer = primaryAdvisor.answerQuestion(question, summary);
+                lastAdvisorUsed = primaryAdvisor.getName();
+                lastErrorMessage = "";
+                return answer;
+            } catch (AIServiceException e) {
+                lastErrorMessage = e.getMessage();
+            }
+        }
+        lastAdvisorUsed = backupAdvisor.getName();
+        try {
+            return backupAdvisor.answerQuestion(question, summary);
+        } catch (AIServiceException e) {
+            return "Advice is not available right now.";
+        }
+    }
+
     private String useBackupForPurchase(PurchaseAnalysis analysis) {
         lastAdvisorUsed = backupAdvisor.getName();
         try {

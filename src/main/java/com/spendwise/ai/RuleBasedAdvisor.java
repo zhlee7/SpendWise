@@ -143,6 +143,14 @@ public class RuleBasedAdvisor extends AIAdvisor {
         return advice.trim();
     }
 
+    @Override
+    public String answerQuestion(String question, SpendingSummary summary) {
+        return line("Offline mode", "I can only answer set questions right now")
+             + line("Try", "\"Can I afford a laptop for RM1800?\"")
+             + line("Or", "\"How is my spending this month?\"")
+             + line("Or", "\"What should I buy first?\"").trim();
+    }
+
     // One row of the list, e.g. "Verdict      : Save first"
     private String line(String label, String value) {
         return String.format("%-13s: %s%n", label, value);

@@ -1,0 +1,29 @@
+package com.spendwise.ai;
+
+/**
+ * Checks that ChatQuestion reads typical chat messages correctly (run this file directly).
+ */
+public class ChatQuestionTest {
+
+    public static void main(String[] args) {
+        String[] messages = {
+            "Can I afford a laptop for RM1800?",
+            "I want to buy a new phone for RM2,400 or 12 x RM210",
+            "Should I get the headphones at rm250.50",
+            "Laptop 1800, instalment RM310/month for 6 months",
+            "Buy a bike RM900 with 6-month plan of RM160 per month",
+            "RM210 x 12 for a camera costing RM2400",
+            "How is my spending this month?",
+            "Will my money last?",
+            "What should I buy first?",
+            "Tell me a joke"
+        };
+
+        for (int i = 0; i < messages.length; i++) {
+            ChatQuestion q = ChatQuestion.parse(messages[i]);
+            System.out.printf("%-60s -> %-8s item=%-12s price=%.2f months=%d monthly=%.2f%n",
+                    messages[i], q.getType(), q.getItemName(), q.getPrice(),
+                    q.getInstalmentMonths(), q.getInstalmentPayment());
+        }
+    }
+}
