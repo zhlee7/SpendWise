@@ -20,6 +20,7 @@ import com.spendwise.exception.InvalidAmountException;
 import com.spendwise.exception.InvalidBudgetException;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.nio.file.StandardCopyOption;
 
 public class FileManager {
     
@@ -31,11 +32,55 @@ public class FileManager {
     
     //Write data into a text file
     public static void saveData(String filename, String[] data, int count) throws IOException {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))){
-            for (int i = 0; i<count; i++){
-                writer.write(data[i]);
-                writer.newLine();
+
+        // Validate the input
+        if (data == null || count < 0 || count > data.length) {
+            throw new IOException("Invalid data or record count.");
+        }
+
+        // Get the destination file path
+        Path target = Path.of(filename).toAbsolutePath();
+
+        // Create the parent directory if it does not exist
+        Files.createDirectories(target.getParent());
+
+        // Create a temporary file in the same directory
+        Path temp = Files.createTempFile(
+            target.getParent(),
+            "spendwise-",
+            ".tmp");
+
+        try {
+
+            // Write all data into the temporary file
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(temp.toFile()))) {
+                for (int i = 0; i < count; i++) {
+                    if (data[i] == null) {
+                        throw new IOException("Missing data at record " + i);
+                    }
+                    writer.write(data[i]);
+                    writer.newLine();
+                }
             }
+
+            // Replace the original file after successful writing
+            Files.move(
+                temp,
+                target,
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE);
+
+        } catch (IOException | RuntimeException e) {
+
+            // Remove the temporary file if saving fails
+            try {
+                Files.deleteIfExists(temp);
+            } catch (IOException cleanupError) {
+                e.addSuppressed(cleanupError);
+            }
+            
+            // Pass the exception back to the calling method
+            throw e;
         }
     }
     
@@ -74,70 +119,91 @@ public class FileManager {
     }
     
     //Save purchase history
-    public static void savePurchaseHistory(PurchaseHistoryManager manager) throws IOException{
-        
+    public static void savePurchaseHistory(PurchaseHistoryManager manager) throws IOException {
+
         PurchaseRecord[] records = manager.getRecords();
         int count = manager.getCount();
         String[] data = new String[count];
-        
-        for (int i = 0; i<count; i++){
+
+        for (int i = 0; i < count; i++) {
             PurchaseRecord r = records[i];
-            data[i] = encodeField(r.getDate()) + "|" 
-                    + encodeField(r.getItemName()) + "|" 
-                    + r.getPrice() + "|" 
-                    + encodeField(r.cashResult()) + "|" 
-                    + encodeField(r.savingResult()) + "|" 
-                    + encodeField(r.installmentResult()) + "|" 
-                    + encodeField(r.recommendation());
+            
+            data[i] = encodeField(r.getDate()) + "|"
+                + encodeField(r.getItemName()) + "|"
+                + r.getPrice() + "|"
+                + encodeField(r.cashResult()) + "|"
+                + encodeField(r.savingResult()) + "|"
+                + encodeField(r.installmentResult()) + "|"
+                + encodeField(r.recommendation()) + "|"
+                + encodeField(r.getCategory()) + "|"
+                + encodeField(r.getAiAdvice()) + "|"
+                + encodeField(r.getAdvisorUsed());
         }
-        
+
         Files.createDirectories(Path.of("data"));
         saveData(HISTORY_FILE, data, count);
     }
     
     //Load purchase history 
-    public static PurchaseHistoryManager loadPurchaseHistory() throws IOException{
-        
+    public static PurchaseHistoryManager loadPurchaseHistory() throws IOException {
+
         PurchaseHistoryManager manager = new PurchaseHistoryManager();
         String[] data = new String[100];
         int count = loadData(HISTORY_FILE, data);
-        
-        for (int i = 0; i<count; i++){
+
+        for (int i = 0; i < count; i++) {
             String[] parts = data[i].split("\\|", -1);
-            
-            if (parts.length!=7){
+
+            // Accept both old and new file formats
+            if (parts.length != 7 && parts.length != 10) {
                 throw new IOException("Invalid purchase history format.");
             }
-            
+
             try {
+
+                // Existing fields
                 String date = decodeField(parts[0]);
                 String itemName = decodeField(parts[1]);
                 double price = Double.parseDouble(parts[2]);
                 String cashResult = decodeField(parts[3]);
-                String savingsResult = decodeField(parts[4]);
+                String savingResult = decodeField(parts[4]);
                 String installmentResult = decodeField(parts[5]);
                 String recommendation = decodeField(parts[6]);
+                String category = "Unknown";
+                String aiAdvice = "";
+                String advisorUsed = "";
+                
+                if (parts.length == 10) {
+                    category = decodeField(parts[7]);
+                    aiAdvice = decodeField(parts[8]);
+                    advisorUsed = decodeField(parts[9]);
+                }
 
+                // Validate purchase price
                 if (!Double.isFinite(price) || price <= 0) {
                     throw new IllegalArgumentException("Invalid purchase price.");
                 }
-                
+
                 PurchaseRecord record = new PurchaseRecord(
                     date,
                     itemName,
                     price,
                     cashResult,
-                    savingsResult,
+                    savingResult,
                     installmentResult,
-                    recommendation
+                    recommendation,
+                    category,
+                    aiAdvice,
+                    advisorUsed
                 );
-                
+
                 manager.addRecord(record);
-            } catch (IllegalArgumentException | IllegalStateException e){
+
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 throw new IOException("Unable to load purchase record.", e);
             }
         }
-        
+
         return manager;
     }
     
