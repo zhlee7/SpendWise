@@ -163,7 +163,7 @@ public class TransactionPage extends JPanel {
         return card;
     }
 
-    // Modern table styling: wider spacing, no vertical grid, and themed colours.
+    // Compact table styling with subtle horizontal row dividers.
     private void styleTable() {
         table.setFont(ThemeManager.BODY);
         table.setForeground(ThemeManager.TEXT);
@@ -174,7 +174,7 @@ public class TransactionPage extends JPanel {
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(false);
         table.setIntercellSpacing(new Dimension(0, 0));
-        table.setRowHeight(48);
+        table.setRowHeight(32);
         table.setFillsViewportHeight(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
@@ -221,28 +221,62 @@ public class TransactionPage extends JPanel {
             setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
             setBorder(new EmptyBorder(0, 10, 0, 10));
             setHorizontalAlignment(column == 0 || column == 2 ? SwingConstants.CENTER : column == 4 ? SwingConstants.RIGHT : SwingConstants.LEFT);
+            setIcon(null);
+            setHorizontalTextPosition(SwingConstants.LEFT);
+            setIconTextGap(6);
             if (!sorter.getSortKeys().isEmpty()) {
                 RowSorter.SortKey key = sorter.getSortKeys().get(0);
                 if (key.getColumn() == source.convertColumnIndexToModel(column)) {
-                    setText(value + (key.getSortOrder() == SortOrder.ASCENDING ? " \u2191" : key.getSortOrder() == SortOrder.DESCENDING ? " \u2193" : ""));
+                    if (key.getSortOrder() != SortOrder.UNSORTED) {
+                        setIcon(new SortTriangle(key.getSortOrder() == SortOrder.ASCENDING));
+                    }
                 }
             }
             return this;
+        }
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D line = (Graphics2D) g.create();
+            line.setColor(ThemeManager.BORDER);
+            line.setComposite(AlphaComposite.SrcOver.derive(0.55f));
+            line.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
+            line.dispose();
+        }
+    }
+
+    // Small filled triangle placed beside the sorted column heading.
+    private static class SortTriangle implements Icon {
+        private final boolean ascending;
+
+        SortTriangle(boolean ascending) {
+            this.ascending = ascending;
+        }
+
+        @Override public int getIconWidth() { return 9; }
+        @Override public int getIconHeight() { return 7; }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(ThemeManager.MUTED);
+            int[] xs = {x, x + 4, x + 8};
+            int[] ys = ascending ? new int[]{y + 5, y + 1, y + 5} : new int[]{y + 1, y + 5, y + 1};
+            g2.fillPolygon(xs, ys, 3);
+            g2.dispose();
         }
     }
 
     // Display-only formatting. The underlying ID, type and amount remain unchanged.
     private class TransactionRenderer extends DefaultTableCellRenderer {
-        private boolean badge;
-        private Color badgeBackground;
-
         @Override
         public Component getTableCellRendererComponent(JTable source, Object value, boolean selected, boolean focus, int row, int column) {
             super.getTableCellRendererComponent(source, value, selected, focus, row, column);
             int modelRow = source.convertRowIndexToModel(row);
             int modelColumn = source.convertColumnIndexToModel(column);
             boolean income = "INCOME".equals(source.getModel().getValueAt(modelRow, 2));
-            Color rowColor = row % 2 == 0 ? ThemeManager.CARD : ThemeManager.isDarkMode() ? Color.decode("#19344F") : Color.decode("#E5F2FC");
+            Color rowColor = ThemeManager.CARD;
             if (selected) {
                 rowColor = source.getSelectionBackground();
             } else if (row == hoveredRow) {
@@ -254,7 +288,6 @@ public class TransactionPage extends JPanel {
             setHorizontalAlignment(SwingConstants.LEFT);
             setBorder(new EmptyBorder(0, 10, 0, 10));
             setToolTipText(value == null ? null : value.toString());
-            badge = false;
             setOpaque(true);
 
             switch (modelColumn) {
@@ -264,9 +297,6 @@ public class TransactionPage extends JPanel {
                     setHorizontalAlignment(SwingConstants.CENTER);
                     break;
                 case 2:
-                    badge = true;
-                    setOpaque(false);
-                    badgeBackground = income ? ThemeManager.SUCCESS_BG : ThemeManager.DANGER_BG;
                     setForeground(income ? ThemeManager.SUCCESS : ThemeManager.DANGER_TEXT);
                     setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
                     setHorizontalAlignment(SwingConstants.CENTER);
@@ -287,21 +317,10 @@ public class TransactionPage extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            if (badge) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(getBackground());
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                int width = Math.max(0, Math.min(getWidth() - 8, getFontMetrics(getFont()).stringWidth(getText()) + 26));
-                int height = 26;
-                g2.setColor(badgeBackground);
-                g2.fillRoundRect((getWidth() - width) / 2, (getHeight() - height) / 2, width, height, height, height);
-                g2.dispose();
-            }
             super.paintComponent(g);
             Graphics2D line = (Graphics2D) g.create();
             line.setColor(ThemeManager.BORDER);
-            line.setComposite(AlphaComposite.SrcOver.derive(0.35f));
+            line.setComposite(AlphaComposite.SrcOver.derive(0.55f));
             line.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
             line.dispose();
         }
@@ -343,13 +362,13 @@ public class TransactionPage extends JPanel {
     private void transactionDialog(Transaction selected) {
         boolean editing = selected != null;
         String title = editing ? "Edit transaction" : "Add transaction";
-        JComboBox<String> type = combo(new String[]{"INCOME", "EXPENSE"});
-        JComboBox<String> category = combo(new String[0]);
+        JComboBox<String> type = combo(new String[]{"INCOME", "EXPENSE"}, "Select type");
+        JComboBox<String> category = combo(new String[0], "Select category");
         JTextField date = UIComponents.input(editing ? selected.getDate().toString() : LocalDate.now().toString(), 18);
         JTextField amount = UIComponents.input(editing ? Double.toString(selected.getAmount()) : "", 18);
         JTextField description = UIComponents.input(editing ? selected.getDescription() : "", 18);
         type.addActionListener(e -> updateCategories(type, category));
-        type.setSelectedItem(editing ? selected.getType() : "EXPENSE");
+        type.setSelectedItem(editing ? selected.getType() : null);
         updateCategories(type, category);
         if (editing) {
             category.setSelectedItem(selected.getCategory());
@@ -369,6 +388,12 @@ public class TransactionPage extends JPanel {
             try {
                 String selectedType = (String) type.getSelectedItem();
                 String selectedCategory = (String) category.getSelectedItem();
+                if (selectedType == null) {
+                    throw new InvalidTransactionException("Please select a transaction type.");
+                }
+                if (selectedCategory == null) {
+                    throw new InvalidTransactionException("Please select a transaction category.");
+                }
                 LocalDate transactionDate = LocalDate.parse(date.getText().trim());
                 double transactionAmount = Double.parseDouble(amount.getText().trim());
                 String transactionDescription = description.getText().trim();
@@ -393,11 +418,17 @@ public class TransactionPage extends JPanel {
     }
 
     private void updateCategories(JComboBox<String> type, JComboBox<String> category) {
-        String[] categories = "INCOME".equals(type.getSelectedItem()) ? transactions.getIncomeCategories() : transactions.getExpenseCategories();
         category.removeAllItems();
+        String selectedType = (String) type.getSelectedItem();
+        if (selectedType == null) {
+            return;
+        }
+        String[] categories = "INCOME".equals(selectedType) ? transactions.getIncomeCategories() : transactions.getExpenseCategories();
         for (String item : categories) {
             category.addItem(item);
         }
+        // Do not automatically select the first category.
+        category.setSelectedIndex(-1);
     }
 
     private void deleteSelected() {
@@ -435,28 +466,58 @@ public class TransactionPage extends JPanel {
     }
 
     private JComboBox<String> combo(String[] values) {
+        return combo(values, null);
+    }
+
+    private JComboBox<String> combo(String[] values, String placeholder) {
         JComboBox<String> box = new JComboBox<>(values);
+        // Use exactly the same background as UIComponents.input().
+        Color inputBackground = ThemeManager.CARD;
         box.setFont(ThemeManager.BODY);
-        box.setBackground(ThemeManager.CARD);
-        box.setForeground(ThemeManager.TEXT);
         box.setUI(new BasicComboBoxUI() {
             @Override
             protected JButton createArrowButton() {
-                BasicArrowButton arrow = new BasicArrowButton(SwingConstants.SOUTH, ThemeManager.CARD, ThemeManager.CARD, ThemeManager.MUTED, ThemeManager.CARD);
+                BasicArrowButton arrow = new BasicArrowButton(SwingConstants.SOUTH, inputBackground, inputBackground, ThemeManager.MUTED, inputBackground);
                 arrow.setBorder(new EmptyBorder(0, 4, 0, 4));
                 return arrow;
             }
+
+            @Override
+            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
+                g.setColor(inputBackground);
+                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+
+            @Override
+            public void paintCurrentValue(Graphics g, Rectangle bounds, boolean hasFocus) {
+                // Prevent Swing from replacing the input colour with its focus colour.
+                Component cell = comboBox.getRenderer().getListCellRendererComponent(listBox, comboBox.getSelectedItem(), -1, false, false);
+                cell.setFont(comboBox.getFont());
+                currentValuePane.paintComponent(g, cell, comboBox, bounds.x, bounds.y, bounds.width, bounds.height, true);
+            }
         });
+        box.setBackground(inputBackground);
+        box.setForeground(ThemeManager.TEXT);
+        box.setOpaque(true);
         box.setBorder(BorderFactory.createLineBorder(ThemeManager.BORDER, 1, true));
         box.setRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
-                Component c = super.getListCellRendererComponent(list, value, index, selected, focus);
-                c.setBackground(selected ? ThemeManager.PRIMARY : ThemeManager.CARD);
-                c.setForeground(selected ? Color.WHITE : ThemeManager.TEXT);
-                return c;
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                boolean empty = value == null && placeholder != null;
+                boolean highlighted = index >= 0 && selected;
+                setText(empty ? placeholder : value == null ? "" : value.toString());
+                setBackground(highlighted ? ThemeManager.PRIMARY : inputBackground);
+                setForeground(highlighted ? Color.WHITE : empty ? ThemeManager.MUTED : ThemeManager.TEXT);
+                setBorder(new EmptyBorder(1, 2, 1, 2));
+                return this;
             }
         });
+        if (placeholder != null) {
+            box.setSelectedIndex(-1);
+            // Keep enough space to display the placeholder even with an empty model.
+            box.setPrototypeDisplayValue(placeholder);
+        }
         return box;
     }
 
@@ -467,7 +528,7 @@ public class TransactionPage extends JPanel {
     }
 
     private String money(double amount) {
-        return String.format(Locale.ROOT, "RM%,.2f", amount);
+        return String.format(Locale.ROOT, "%,.2f", amount);
     }
 
     private static class TransactionTableModel extends AbstractTableModel {
