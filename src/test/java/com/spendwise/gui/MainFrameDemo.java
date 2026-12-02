@@ -5,6 +5,7 @@
 package com.spendwise.gui;
 
 import com.spendwise.AppContext;
+import com.spendwise.budget.BudgetManager;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -16,7 +17,6 @@ import javax.swing.*;
 public class MainFrameDemo {
 
     public static void main(String[] args) {
-
         // Protect actual application data
         if (args.length != 1 || !args[0].equals("--isolated-test") || Files.exists(Path.of("data"))) {
             throw new IllegalStateException("Run this demo in a fresh isolated directory with --isolated-test.");
@@ -32,9 +32,13 @@ public class MainFrameDemo {
             context.transactions.addTransaction("INCOME", today, "Allowance", 800.00, "Monthly allowance");
             context.transactions.addTransaction("EXPENSE", today, "Food", 80.00, "Food spending");
 
-            // Prepare sample financial information
+            // Prepare sample budgets
+            context.budgets.setBudget(BudgetManager.TOTAL, YearMonth.from(today), 400.00);
             context.budgets.setBudget("Food", YearMonth.from(today), 200.00);
+
+            // Prepare sample financial settings
             context.settings.setEmergencyReserve(100.00);
+            context.settings.setSavingsGoal(200.00);
 
             System.out.printf("Records: %d | Balance: RM%.2f%n", context.transactions.getTransactionCount(), context.transactions.getBalance());
 

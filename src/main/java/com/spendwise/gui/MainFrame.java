@@ -16,8 +16,13 @@ public class MainFrame extends JFrame{
     
     private final AppContext context;
     private final String[] pages = {"Overview", "Transactions", "Budgets", "Savings", "Purchase Advisor", "Reports", "Settings"};
+
     private final DashboardPage dashboardPage;
     private final TransactionPage transactionPage;
+    private final BudgetPage budgetPage;
+    private final SavingsPage savingsPage;
+    private final FinancialSettingsPage settingsPage;
+
     private final JPanel content = new JPanel(new BorderLayout());
 
     private SidebarPanel sidebar;
@@ -34,7 +39,10 @@ public class MainFrame extends JFrame{
 
         // Initialize pages using the shared backend
         dashboardPage = new DashboardPage(context.transactions, context.budgets, context.settings);
-        transactionPage = new TransactionPage(context.transactions, this::onTransactionsChanged);
+        transactionPage = new TransactionPage(context.transactions, this::onDataChanged);
+        budgetPage = new BudgetPage(context.transactions, context.budgets, this::onDataChanged);
+        savingsPage = new SavingsPage(context.transactions, context.settings, this::onDataChanged);
+        settingsPage = new FinancialSettingsPage(context.settings, this::onDataChanged, this::rebuildWindow);
 
         rebuildWindow();
         setLocationRelativeTo(null);
@@ -54,7 +62,7 @@ public class MainFrame extends JFrame{
         showPage(selectedPage);
     }
 
-    // Display the selected page
+    // Display and refresh the selected page
     private void showPage(String page) {
         selectedPage = page;
 
@@ -70,6 +78,21 @@ public class MainFrame extends JFrame{
             case "Transactions":
                 transactionPage.refresh();
                 content.add(transactionPage, BorderLayout.CENTER);
+                break;
+
+            case "Budgets":
+                budgetPage.refresh();
+                content.add(budgetPage, BorderLayout.CENTER);
+                break;
+
+            case "Savings":
+                savingsPage.refresh();
+                content.add(savingsPage, BorderLayout.CENTER);
+                break;
+
+            case "Settings":
+                settingsPage.refresh();
+                content.add(settingsPage, BorderLayout.CENTER);
                 break;
 
             default:
@@ -96,10 +119,11 @@ public class MainFrame extends JFrame{
         return panel;
     }
 
-    // Called after adding, editing or deleting a transaction
-    private void onTransactionsChanged() {
-        // The next visit to Overview refreshes it using the same manager.
+    // Called after successfully changing shared financial data
+    private void onDataChanged() {
+        // Pages refresh on navigation. Persistence will be added in Phase 3.5.
         System.out.printf("Records: %d | Balance: RM%.2f%n", context.transactions.getTransactionCount(), context.transactions.getBalance());
+        System.out.printf("Budgets: %d | Reserve: RM%.2f | Savings goal: RM%.2f | Warning: %.2f%%%n", context.budgets.getBudgetCount(), context.settings.getEmergencyReserve(), context.settings.getSavingsGoal(), context.settings.getBudgetWarningPercentage());
     }
 
     // Switch between Ocean Frost and Deep Ocean
