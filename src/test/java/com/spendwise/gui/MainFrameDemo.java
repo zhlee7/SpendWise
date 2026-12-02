@@ -1,0 +1,55 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
+ */
+package com.spendwise.gui;
+
+import com.spendwise.AppContext;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import javax.swing.*;
+/**
+ * @author ziaho
+ */
+public class MainFrameDemo {
+
+    public static void main(String[] args) {
+
+        // Protect actual application data
+        if (args.length != 1 || !args[0].equals("--isolated-test") || Files.exists(Path.of("data"))) {
+            throw new IllegalStateException("Run this demo in a fresh isolated directory with --isolated-test.");
+        }
+
+        try {
+            // Initialize shared backend components
+            AppContext context = new AppContext();
+
+            LocalDate today = LocalDate.now();
+
+            // Prepare sample transactions
+            context.transactions.addTransaction("INCOME", today, "Allowance", 800.00, "Monthly allowance");
+            context.transactions.addTransaction("EXPENSE", today, "Food", 80.00, "Food spending");
+
+            // Prepare sample financial information
+            context.budgets.setBudget("Food", YearMonth.from(today), 200.00);
+            context.settings.setEmergencyReserve(100.00);
+
+            System.out.printf("Records: %d | Balance: RM%.2f%n", context.transactions.getTransactionCount(), context.transactions.getBalance());
+
+            // Launch the GUI on the Swing Event Dispatch Thread
+            SwingUtilities.invokeLater(() -> {
+                ThemeManager.setDarkMode(false);
+
+                MainFrame frame = new MainFrame(context);
+                frame.setVisible(true);
+            });
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, ex.getMessage(), "SpendWise startup error", JOptionPane.ERROR_MESSAGE));
+        }
+    }
+}
