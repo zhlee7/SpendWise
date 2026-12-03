@@ -49,10 +49,11 @@ public class OnlineAIAdvisor extends AIAdvisor {
         // 2. The AI explains the verdict in one sentence
         String prompt = "You are a friendly financial coach for a university student in Malaysia. "
                 + "The student wants to buy: " + analysis.getPurchase().getItemName()
-                + " (RM " + String.format("%.0f", analysis.getPurchase().getPrice()) + ").\n"
+                + " (RM " + String.format("%.2f", analysis.getPurchase().getPrice()) + ").\n"
                 + "Here is the analysis calculated by our app:\n" + list + "\n\n"
                 + "In ONE short sentence (max 20 words), explain why the verdict makes sense. "
-                + "Use only the numbers above. Plain text only, no markdown.";
+                + "Use only the numbers above, copied exactly; never calculate new numbers. "
+                + "Plain text only, no markdown.";
 
         return list + "\n" + String.format("%-13s: %s", "Why", askGemini(prompt));
     }
@@ -66,6 +67,7 @@ public class OnlineAIAdvisor extends AIAdvisor {
                 + "Here is the student's spending summary for this month:\n" + list + "\n\n"
                 + "Give ONE specific, practical saving idea in one short sentence (max 20 words) "
                 + "that is different from the Tip above. Do not name specific apps or brands. "
+                + "If you mention a number, copy it exactly from the summary; never calculate new numbers. "
                 + "Plain text only, no markdown.";
 
         return list + "\n" + String.format("%-13s: %s", "AI idea", askGemini(prompt));
@@ -82,7 +84,8 @@ public class OnlineAIAdvisor extends AIAdvisor {
                 + "Balance: RM " + String.format("%.2f", summary.getBalance())
                 + ", emergency reserve: RM " + String.format("%.2f", summary.getEmergencyReserve()) + "\n\n"
                 + "Student's question: " + question + "\n\n"
-                + "Answer in at most 3 short sentences. Use only the figures above and do not invent numbers. "
+                + "Answer in at most 3 short sentences. Use only the figures above, copy them exactly "
+                + "as written and never calculate new numbers yourself. "
                 + "If the question is not about the student's money, do not answer it: reply with one short, "
                 + "friendly sentence saying you can only help with money questions in SpendWise. "
                 + "Plain text only, no markdown.";
