@@ -53,7 +53,7 @@ public class RuleBasedAdvisor extends AIAdvisor {
 
             advice += line("Target date", formatDate(LocalDate.now().plusMonths(months))
                     + " (save " + money(monthlyFunds) + "/mo for " + plural(months, "month") + ")");
-            advice += line("Extra cost", "RM 0 (same as cash price)");
+            advice += line("Extra cost", money(0) + " (same as cash price)");
 
             // 3. Faster goal: spend a little less every day
             int fasterMonths = Math.max(1, plan.getMonthsToSave(savings, monthlyFunds + DAILY_CUT * 30));
@@ -72,7 +72,7 @@ public class RuleBasedAdvisor extends AIAdvisor {
 
         } else if (recommended instanceof CashPayment) {
             advice += line("Target date", "Today");
-            advice += line("Extra cost", "RM 0");
+            advice += line("Extra cost", money(0));
         }
 
         // 4. Money available now (emergency reserve already protected)
@@ -165,8 +165,9 @@ public class RuleBasedAdvisor extends AIAdvisor {
         return String.format("%-13s: %s%n", label, value);
     }
 
+    // Same format as the Dashboard (RM1,234.56) so numbers match on every page
     private String money(double amount) {
-        return String.format("RM %.0f", amount);
+        return String.format(java.util.Locale.ROOT, "RM%,.2f", amount);
     }
 
     // e.g. plural(1, "month") -> "1 month", plural(4, "month") -> "4 months"
