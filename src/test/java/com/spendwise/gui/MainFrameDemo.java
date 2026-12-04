@@ -6,6 +6,7 @@ package com.spendwise.gui;
 
 import com.spendwise.AppContext;
 import com.spendwise.budget.BudgetManager;
+import com.spendwise.purchase.WishlistItem;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -23,9 +24,7 @@ public class MainFrameDemo {
         }
 
         try {
-            // Initialize shared backend components
             AppContext context = new AppContext();
-
             LocalDate today = LocalDate.now();
 
             // Prepare sample transactions
@@ -40,19 +39,21 @@ public class MainFrameDemo {
             context.settings.setEmergencyReserve(100.00);
             context.settings.setSavingsGoal(200.00);
 
-            System.out.printf("Records: %d | Balance: RM%.2f%n", context.transactions.getTransactionCount(), context.transactions.getBalance());
+            // Prepare sample wishlist items in memory
+            context.wishlist.addItem(new WishlistItem("Headphones", 250.00, 0, 0, today));
+            context.wishlist.addItem(new WishlistItem("Laptop", 1800.00, 12, 160.00, today));
 
-            // Launch the GUI on the Swing Event Dispatch Thread
+            System.out.printf("Records: %d | Balance: RM%.2f%n", context.transactions.getTransactionCount(), context.transactions.getBalance());
+            System.out.printf("Wishlist: %d | Purchase history: %d%n", context.wishlist.getItemCount(), context.history.getCount());
+
             SwingUtilities.invokeLater(() -> {
                 ThemeManager.setDarkMode(false);
-
                 MainFrame frame = new MainFrame(context);
                 frame.setVisible(true);
             });
 
         } catch (Exception ex) {
             ex.printStackTrace();
-
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, ex.getMessage(), "SpendWise startup error", JOptionPane.ERROR_MESSAGE));
         }
     }

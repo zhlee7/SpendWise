@@ -1,5 +1,6 @@
 package com.spendwise.gui;
 
+import com.spendwise.AppContext;
 import com.spendwise.ai.AdvisorService;
 import com.spendwise.ai.ChatQuestion;
 import com.spendwise.ai.OnlineAIAdvisor;
@@ -89,21 +90,39 @@ public class PurchaseAdvisorPage extends JPanel {
     public PurchaseAdvisorPage(TransactionManager transactions, FinancialSettings settings,
                                WishlistManager wishlist, PurchaseHistoryManager history,
                                boolean saveHistoryToFile) {
+        this(transactions, settings, wishlist, history, saveHistoryToFile, null);
+    }
+
+    // Integrated application: reuse already initialized managers and services.
+    public PurchaseAdvisorPage(AppContext context) {
+        this(context.transactions, context.settings, context.wishlist, context.history, true, context);
+    }
+
+    private PurchaseAdvisorPage(TransactionManager transactions, FinancialSettings settings, WishlistManager wishlist, PurchaseHistoryManager history, boolean saveHistoryToFile, AppContext context) {
         super(new BorderLayout());
         this.transactions = transactions;
         this.settings = settings;
         this.wishlist = wishlist;
         this.history = history;
         this.saveHistoryToFile = saveHistoryToFile;
-        this.predictor = new SurvivalPredictor(transactions);
-        this.analyzer = new PurchaseAnalyzer(transactions, predictor, settings);
-        this.planner = new WishlistPlanner(wishlist, analyzer);
-        this.advisor = new AdvisorService(new OnlineAIAdvisor(), new RuleBasedAdvisor());
+        if (context == null) {
+            this.predictor = new SurvivalPredictor(transactions);
+            this.analyzer = new PurchaseAnalyzer(transactions, predictor, settings);
+            this.planner = new WishlistPlanner(wishlist, analyzer);
+            this.advisor = new AdvisorService(new OnlineAIAdvisor(), new RuleBasedAdvisor());
+        } else {
+            this.predictor = context.predictor;
+            this.analyzer = context.purchaseAnalyzer;
+            this.planner = context.wishlistPlanner;
+            this.advisor = context.advisor;
+        }
 
         addMessage(ChatMessage.fromWise("welcome",
                 "Hi, I'm Mr. Wise! Ask me if you can afford something, how your spending "
                 + "is going, or what to buy first from your wishlist."));
-        loadWishlist();
+        if (context == null) {
+            loadWishlist();
+        }
         refresh();
 
         // Switch to stacked layouts when the window becomes small
@@ -602,6 +621,7 @@ public class PurchaseAdvisorPage extends JPanel {
 
     // Spending check-up or any other money question (answered in the background)
     private void askAI(String question, boolean spending) {
+        final SpendingSummary summary = SpendingSummary.create(transactions, predictor, settings);
         ChatMessage reply = ChatMessage.fromWise("thinking", "Mr. Wise is thinking...");
         addMessage(reply);
         busy = true;
@@ -610,7 +630,6 @@ public class PurchaseAdvisorPage extends JPanel {
         new SwingWorker<String, Void>() {
             @Override
             protected String doInBackground() {
-                SpendingSummary summary = SpendingSummary.create(transactions, predictor, settings);
                 return spending ? advisor.getSpendingAdvice(summary)
                                 : advisor.answerQuestion(question, summary);
             }
