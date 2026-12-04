@@ -7,6 +7,7 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import javax.swing.*;
@@ -29,6 +30,8 @@ public class TransactionPage extends JPanel {
     private JLabel countLabel;
     private TableRowSorter<TransactionTableModel> sorter;
     private int hoveredRow = -1;
+    private YearMonth dashboardMonth;
+    private String[] dashboardCategories = new String[0];
 
     public TransactionPage(TransactionManager transactions) {
         this(transactions, null);
@@ -41,10 +44,32 @@ public class TransactionPage extends JPanel {
         refresh();
     }
 
-    // Rebuild with current data and palette, preserving search and type filter.
+    // Rebuild with current data and palette, preserving filters and sorting.
     public void refresh() {
         String filter = filterBox == null ? "All" : (String) filterBox.getSelectedItem();
         String search = searchField == null ? "" : searchField.getText();
+        rebuildPage(filter, search);
+    }
+
+    // Open the expenses represented by the selected Dashboard chart category.
+    public void showDashboardExpenses(YearMonth month, String[] categories) {
+        if (month == null || categories == null || categories.length == 0) {
+            throw new IllegalArgumentException("A month and at least one category are required.");
+        }
+        dashboardMonth = month;
+        dashboardCategories = categories.clone();
+        rebuildPage("EXPENSE", "");
+    }
+
+    // Return to the normal transaction history without changing any records.
+    private void clearDashboardFilter() {
+        dashboardMonth = null;
+        dashboardCategories = new String[0];
+        rebuildPage("All", "");
+    }
+
+    private void rebuildPage(String filter, String search) {
+        java.util.List<? extends RowSorter.SortKey> sortKeys = sorter == null ? null : sorter.getSortKeys();
         hoveredRow = -1;
         removeAll();
 
@@ -57,7 +82,10 @@ public class TransactionPage extends JPanel {
         header.add(Box.createVerticalStrut(14));
         header.add(summary());
         background.add(header, BorderLayout.NORTH);
-        background.add(transactionCard(filter, search), BorderLayout.CENTER);
+        background.add(transactionCard(dashboardMonth == null ? filter : "EXPENSE", search), BorderLayout.CENTER);
+        if (sortKeys != null) {
+            sorter.setSortKeys(sortKeys);
+        }
         add(background, BorderLayout.CENTER);
         revalidate();
         repaint();
@@ -101,11 +129,16 @@ public class TransactionPage extends JPanel {
         searchField.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ThemeManager.BORDER, 1, true), new EmptyBorder(9, 12, 9, 12)));
         filterBox = combo(new String[]{"All", "INCOME", "EXPENSE"});
         filterBox.setSelectedItem(filter);
+        filterBox.setEnabled(dashboardMonth == null);
         filterBox.setPreferredSize(new Dimension(120, 38));
         controls.add(UIComponents.caption("Search"), BorderLayout.WEST);
         controls.add(searchField, BorderLayout.CENTER);
         controls.add(filterBox, BorderLayout.EAST);
         header.add(controls);
+        if (dashboardMonth != null) {
+            header.add(Box.createVerticalStrut(8));
+            header.add(dashboardFilterBar());
+        }
         card.add(header, BorderLayout.NORTH);
 
         TransactionTableModel model = new TransactionTableModel(transactions.getTransactions());
@@ -161,6 +194,19 @@ public class TransactionPage extends JPanel {
         });
         applyFilter();
         return card;
+    }
+
+    // Make the active Dashboard filter visible and easy to remove.
+    private JPanel dashboardFilterBar() {
+        JPanel bar = UIComponents.panel(new BorderLayout(8, 0));
+        String details = "Expenses | " + dashboardMonth + " | " + String.join(", ", dashboardCategories);
+        JLabel label = UIComponents.caption("Dashboard filter: " + details);
+        label.setToolTipText(details);
+        JButton clear = UIComponents.button("Clear filters");
+        clear.addActionListener(e -> clearDashboardFilter());
+        bar.add(label, BorderLayout.CENTER);
+        bar.add(clear, BorderLayout.EAST);
+        return bar;
     }
 
     // Compact table styling with subtle horizontal row dividers.
@@ -335,6 +381,22 @@ public class TransactionPage extends JPanel {
             public boolean include(Entry<? extends TransactionTableModel, ? extends Integer> entry) {
                 if (!"All".equals(type) && !type.equals(entry.getStringValue(2))) {
                     return false;
+                }
+                if (dashboardMonth != null) {
+                    LocalDate date = (LocalDate) entry.getValue(1);
+                    if (!"EXPENSE".equals(entry.getStringValue(2)) || !dashboardMonth.equals(YearMonth.from(date))) {
+                        return false;
+                    }
+                    boolean matchesCategory = false;
+                    for (String category : dashboardCategories) {
+                        if (category.equalsIgnoreCase(entry.getStringValue(3))) {
+                            matchesCategory = true;
+                            break;
+                        }
+                    }
+                    if (!matchesCategory) {
+                        return false;
+                    }
                 }
                 for (int i = 0; i < entry.getValueCount(); i++) {
                     if (entry.getStringValue(i).toLowerCase(Locale.ROOT).contains(query)) {

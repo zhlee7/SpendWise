@@ -31,6 +31,13 @@ public class MainFrameDemo {
             context.transactions.addTransaction("INCOME", today, "Allowance", 800.00, "Monthly allowance");
             context.transactions.addTransaction("EXPENSE", today, "Food", 80.00, "Food spending");
 
+            // Additional records to test month, category and type filtering
+            context.transactions.addTransaction("EXPENSE", today, "Food", 20.00, "Lunch");
+            context.transactions.addTransaction("EXPENSE", today, "Transport", 30.00, "Bus fares");
+            context.transactions.addTransaction("EXPENSE", today.minusMonths(1), "Food", 40.00, "Previous month food");
+            context.transactions.addTransaction("INCOME", today, "Others", 50.00, "Other income");
+            context.transactions.addTransaction("EXPENSE", today, "Others", 10.00, "Other expense");
+
             // Prepare sample budgets
             context.budgets.setBudget(BudgetManager.TOTAL, YearMonth.from(today), 400.00);
             context.budgets.setBudget("Food", YearMonth.from(today), 200.00);

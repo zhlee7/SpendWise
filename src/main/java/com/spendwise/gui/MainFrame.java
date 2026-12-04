@@ -7,7 +7,9 @@ package com.spendwise.gui;
 import com.spendwise.AppContext;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.time.YearMonth;
 import javax.swing.*;
+
 /**
  * @author ziaho
  */
@@ -46,6 +48,8 @@ public class MainFrame extends JFrame{
         mainReportPage = new MainReportPage(context.transactions, context.history, true);
         settingsPage = new FinancialSettingsPage(context.settings, this::onDataChanged, this::rebuildWindow);
 
+        dashboardPage.setTransactionNavigator(this::openDashboardTransactions);
+
         rebuildWindow();
         setLocationRelativeTo(null);
     }
@@ -61,51 +65,62 @@ public class MainFrame extends JFrame{
         showPage(selectedPage);
     }
 
+    // Connect Dashboard chart selections to the existing Transactions page
+    private void openDashboardTransactions(YearMonth month, String[] categories) {
+        transactionPage.showDashboardExpenses(month, categories);
+        displayPage("Transactions", transactionPage);
+    }
+
     // Display and refresh the selected page
     private void showPage(String page) {
-        selectedPage = page;
-        sidebar.setSelectedPage(page);
-        content.removeAll();
-
         switch (page) {
             case "Overview":
                 dashboardPage.refresh();
-                content.add(dashboardPage, BorderLayout.CENTER);
+                displayPage(page, dashboardPage);
                 break;
 
             case "Transactions":
                 transactionPage.refresh();
-                content.add(transactionPage, BorderLayout.CENTER);
+                displayPage(page, transactionPage);
                 break;
 
             case "Budgets":
                 budgetPage.refresh();
-                content.add(budgetPage, BorderLayout.CENTER);
+                displayPage(page, budgetPage);
                 break;
 
             case "Savings":
                 savingsPage.refresh();
-                content.add(savingsPage, BorderLayout.CENTER);
+                displayPage(page, savingsPage);
                 break;
 
             case "Purchase Advisor":
                 purchaseAdvisorPage.refresh();
-                content.add(purchaseAdvisorPage, BorderLayout.CENTER);
+                displayPage(page, purchaseAdvisorPage);
                 break;
 
             case "Reports":
                 mainReportPage.refresh();
-                content.add(mainReportPage, BorderLayout.CENTER);
+                displayPage(page, mainReportPage);
                 break;
 
             case "Settings":
                 settingsPage.refresh();
-                content.add(settingsPage, BorderLayout.CENTER);
+                displayPage(page, settingsPage);
                 break;
 
             default:
                 throw new IllegalArgumentException("Unknown page: " + page);
         }
+    }
+
+    // Display a prepared page and update the sidebar selection
+    private void displayPage(String page, JPanel panel) {
+        selectedPage = page;
+        sidebar.setSelectedPage(page);
+
+        content.removeAll();
+        content.add(panel, BorderLayout.CENTER);
 
         revalidate();
         repaint();
