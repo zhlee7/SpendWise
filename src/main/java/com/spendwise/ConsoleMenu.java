@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.spendwise;
 
 import java.util.Scanner;
@@ -22,17 +18,17 @@ import com.spendwise.storage.FileManager;
 import com.spendwise.exception.InvalidTransactionException;
 import com.spendwise.exception.InvalidBudgetException;
 import com.spendwise.exception.InvalidAmountException;
-/**
- * Provides a console interface for managing all features
- * @author ziaho
- */
+
+/** Provides a console interface for managing SpendWise features. */
 public class ConsoleMenu {
+
     private final AppContext context;
     private final TransactionManager manager;
     private final SmartBudgetAllocator allocator;
     private final SavingsGoalProgress savings;
     private final FinancialTips tips;
     private final ConsoleAdvisorMenu advisorMenu;
+    private final ConsoleReportMenu reportMenu;
 
     private boolean transactionsUnsaved;
     private boolean budgetsUnsaved;
@@ -45,38 +41,90 @@ public class ConsoleMenu {
         savings = new SavingsGoalProgress(context.predictor, context.settings);
         tips = new FinancialTips(manager, context.budgets, context.predictor, context.settings);
         advisorMenu = new ConsoleAdvisorMenu(context);
+        reportMenu = new ConsoleReportMenu(context);
     }
 
-    // Display the main menu
+    // Display the final main menu. Submenus reuse the same Scanner.
     public void run(Scanner sc) throws IOException {
+        try {
+            while (true) {
+                System.out.println("\n==========================================");
+                System.out.println("                SPENDWISE");
+                System.out.println(" AI Student Financial Survival Assistant");
+                System.out.println("==========================================");
+                System.out.println("1. Financial Overview");
+                System.out.println("2. Transaction Management");
+                System.out.println("3. Budget Management");
+                System.out.println("4. Savings and Financial Tips");
+                System.out.println("5. Financial Survival Predictor");
+                System.out.println("6. Purchase Advisor and AI Assistant");
+                System.out.println("7. Wishlist Planner");
+                System.out.println("8. Reports and Purchase History");
+                System.out.println("9. Financial Settings");
+                System.out.println("0. Save and Exit");
+                showPendingWarning();
+                switch (read(sc, "Enter choice: ")) {
+                    case "1": overviewMenu(sc); break;
+                    case "2": transactionMenu(sc); break;
+                    case "3": budgetMenu(sc); break;
+                    case "4": savingsMenu(sc); break;
+                    case "5": advisorMenu.survivalMenu(sc); break;
+                    case "6": advisorMenu.purchaseMenu(sc); break;
+                    case "7": advisorMenu.wishlistMenu(sc); break;
+                    case "8": reportsMenu(sc); break;
+                    case "9": settingsMenu(sc); break;
+                    case "0":
+                        try {
+                            savePendingChanges();
+                            System.out.println("All financial changes saved. Goodbye!");
+                            return;
+                        } catch (IOException e) {
+                            showOperationError(e);
+                        }
+                        break;
+                    default: System.out.println("Invalid choice.");
+                }
+            }
+        } catch (NoSuchElementException e) {
+            System.out.println("\nConsole input ended. Retrying pending saves.");
+        }
+        // If input is closed, report a final save failure to the caller.
+        savePendingChanges();
+        System.out.println("All financial changes saved. Goodbye!");
+    }
+
+    private void overviewMenu(Scanner sc) {
         while (true) {
-            System.out.println("\n===== SPENDWISE =====");
+            System.out.println("\n===== FINANCIAL OVERVIEW =====");
+            System.out.println("1. Financial Summary");
+            System.out.println("2. Monthly Summary");
+            System.out.println("0. Back to Main Menu");
+            try {
+                switch (read(sc, "Enter choice: ")) {
+                    case "1": showSummary(); break;
+                    case "2": showMonthlySummary(sc); break;
+                    case "0": return;
+                    default: System.out.println("Invalid choice.");
+                }
+            } catch (DateTimeParseException e) {
+                showOperationError(e);
+            }
+        }
+    }
+
+    private void transactionMenu(Scanner sc) {
+        while (true) {
+            System.out.println("\n===== TRANSACTION MANAGEMENT =====");
             System.out.println("1. Add Income");
             System.out.println("2. Add Expense");
             System.out.println("3. View Transactions");
             System.out.println("4. Search Transaction");
             System.out.println("5. Edit Transaction");
             System.out.println("6. Delete Transaction");
-            System.out.println("7. Financial Summary");
-            System.out.println("8. Monthly Summary");
-            System.out.println("9. Save and Exit");
-            System.out.println("10. Budget Management");
-            System.out.println("11. Savings and Financial Tips");
-            System.out.println("12. Financial Settings");
-            System.out.println("13. Financial Survival Predictor");
-            System.out.println("14. Purchase Advisor and AI Assistant");
-            System.out.println("15. Wishlist Planner");
-
-            if (transactionsUnsaved || budgetsUnsaved || settingsUnsaved) {
-                System.out.println("Warning: There are unsaved financial changes.");
-            }
-            System.out.print("Enter choice: ");
-            if (!sc.hasNextLine()) {
-                break;
-            }
-            String choice = sc.nextLine().trim();
+            System.out.println("0. Back to Main Menu");
+            showPendingWarning();
             try {
-                switch (choice) {
+                switch (read(sc, "Enter choice: ")) {
                     case "1":
                         enterTransaction(sc, "INCOME", 0);
                         saveTransactionChange("Income saved.");
@@ -85,67 +133,56 @@ public class ConsoleMenu {
                         enterTransaction(sc, "EXPENSE", 0);
                         saveTransactionChange("Expense saved.");
                         break;
-                    case "3":
-                        viewTransactions();
-                        break;
-                    case "4":
-                        searchTransaction(sc);
-                        break;
+                    case "3": viewTransactions(); break;
+                    case "4": searchTransaction(sc); break;
                     case "5":
                         editTransaction(sc);
                         saveTransactionChange("Transaction saved.");
                         break;
                     case "6":
                         deleteTransaction(sc);
-                        saveTransactionChange("Transaction deleted.");
                         break;
-                    case "7":
-                        showSummary();
-                        break;
-                    case "8":
-                        showMonthlySummary(sc);
-                        break;
-                    case "9":
-                        savePendingChanges();
-                        System.out.println("All financial changes saved. Goodbye!");
-                        return;
-                    case "10":
-                        budgetMenu(sc);
-                        break;
-                    case "11":
-                        savingsMenu(sc);
-                        break;
-                    case "12":
-                        settingsMenu(sc);
-                        break;
-                    case "13":
-                        advisorMenu.survivalMenu(sc);
-                        break;
-                    case "14":
-                        advisorMenu.purchaseMenu(sc);
-                        break;
-                    case "15":
-                        advisorMenu.wishlistMenu(sc);
-                        break;
-                    default:
-                        System.out.println("Invalid choice.");
+                    case "0": return;
+                    default: System.out.println("Invalid choice.");
                 }
-            } catch (InvalidTransactionException | InvalidBudgetException | InvalidAmountException e) {
-                System.out.println("Error: " + e.getMessage());
-            } catch (NumberFormatException e) {
-                System.out.println("Please enter a valid number.");
-            } catch (DateTimeParseException e) {
-                System.out.println("Invalid date or month format.");
-            } catch (IOException e) {
-                System.out.println("Saving failed: " + e.getMessage());
-                System.out.println("Unsaved changes are retained in memory. Fix the storage problem and retry.");
-            } catch (NoSuchElementException e) {
-                System.out.println("\nInput ended before the operation was completed.");
-                break;
+            } catch (InvalidTransactionException | InvalidAmountException | NumberFormatException | DateTimeParseException | IOException e) {
+                showOperationError(e);
             }
         }
-        savePendingChanges();
-        System.out.println("\nConsole input ended. All financial changes saved. Goodbye!");
+    }
+
+    private void reportsMenu(Scanner sc) {
+        while (true) {
+            System.out.println("\n===== REPORTS AND PURCHASE HISTORY =====");
+            System.out.println("1. Monthly Financial Reports");
+            System.out.println("2. Purchase History");
+            System.out.println("0. Back to Main Menu");
+            switch (read(sc, "Enter choice: ")) {
+                case "1": reportMenu.reportMenu(sc); break;
+                case "2": reportMenu.historyMenu(sc); break;
+                case "0": return;
+                default: System.out.println("Invalid choice.");
+            }
+        }
+    }
+
+    private void showPendingWarning() {
+        if (transactionsUnsaved || budgetsUnsaved || settingsUnsaved) {
+            System.out.println("Warning: There are unsaved financial changes.");
+        }
+    }
+
+    private void showOperationError(Exception e) {
+        if (e instanceof NumberFormatException) {
+            System.out.println("Please enter a valid number.");
+        } else if (e instanceof DateTimeParseException) {
+            System.out.println("Invalid date or month format.");
+        } else if (e instanceof IOException) {
+            System.out.println("Saving failed: " + e.getMessage());
+            System.out.println("Unsaved changes are retained in memory. Fix the storage problem and retry.");
+        } else {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 
     // ==================================================
@@ -154,7 +191,7 @@ public class ConsoleMenu {
 
     private void saveTransactionChange(String message) throws IOException {
         transactionsUnsaved = true;
-        saveTransactions();
+        savePendingChanges();
         System.out.println(message);
     }
 
@@ -213,32 +250,40 @@ public class ConsoleMenu {
     // BUDGET MANAGEMENT
     // ==================================================
 
-    private void budgetMenu(Scanner sc) throws InvalidBudgetException, InvalidAmountException, IOException {
+    private void budgetMenu(Scanner sc) {
         while (true) {
-            prepareBudgets();
             System.out.println("\n===== BUDGET MANAGEMENT =====");
             System.out.println("1. View Monthly Budgets");
             System.out.println("2. Set or Edit Budget");
             System.out.println("3. Remove Budget");
             System.out.println("4. Smart Budget Allocation");
             System.out.println("0. Back to Main Menu");
-            switch (read(sc, "Enter choice: ")) {
-                case "1":
-                    showBudgets(readMonth(sc));
-                    break;
-                case "2":
-                    editBudget(sc);
-                    break;
-                case "3":
-                    removeBudget(sc);
-                    break;
-                case "4":
-                    planBudget(sc);
-                    break;
-                case "0":
-                    return;
-                default:
-                    System.out.println("Invalid choice.");
+            showPendingWarning();
+            try {
+                String choice = read(sc, "Enter choice: ");
+                if (!choice.equals("0")) {
+                    prepareBudgets();
+                }
+                switch (choice) {
+                    case "1":
+                        showBudgets(readMonth(sc));
+                        break;
+                    case "2":
+                        editBudget(sc);
+                        break;
+                    case "3":
+                        removeBudget(sc);
+                        break;
+                    case "4":
+                        planBudget(sc);
+                        break;
+                    case "0":
+                        return;
+                    default:
+                        System.out.println("Invalid choice.");
+                }
+            } catch (InvalidAmountException | InvalidBudgetException | NumberFormatException | DateTimeParseException | IOException e) {
+                showOperationError(e);
             }
         }
     }
@@ -294,7 +339,7 @@ public class ConsoleMenu {
         context.budgets.setBudget(category, month, amount);
         context.budgets.getBudget(category, month).setRollover(rollover);
         budgetsUnsaved = true;
-        saveBudgets();
+        savePendingChanges();
         System.out.println("Budget saved.");
     }
 
@@ -304,7 +349,7 @@ public class ConsoleMenu {
         if (readYesNo(sc, "Remove budget? Transactions will not be deleted. (y/n): ")) {
             context.budgets.removeBudget(category, month);
             budgetsUnsaved = true;
-            saveBudgets();
+            savePendingChanges();
             System.out.println("Budget removed.");
         } else {
             System.out.println("Cancelled.");
@@ -330,7 +375,7 @@ public class ConsoleMenu {
         boolean confirmed = readYesNo(sc, "Apply this allocation? (y/n): ");
         if (allocator.applyAllocation(month, total, amounts, confirmed)) {
             budgetsUnsaved = true;
-            saveBudgets();
+            savePendingChanges();
             System.out.println("Budget allocation saved.");
         } else {
             System.out.println("Cancelled. No budgets changed.");
@@ -341,7 +386,7 @@ public class ConsoleMenu {
     // SAVINGS AND FINANCIAL TIPS
     // ==================================================
 
-    private void savingsMenu(Scanner sc) throws InvalidAmountException, InvalidBudgetException, IOException {
+    private void savingsMenu(Scanner sc) {
         while (true) {
             System.out.println("\n===== SAVINGS AND FINANCIAL TIPS =====");
             System.out.println("1. View Savings Progress");
@@ -349,28 +394,33 @@ public class ConsoleMenu {
             System.out.println("3. Clear Savings Goal");
             System.out.println("4. View Financial Tips");
             System.out.println("0. Back to Main Menu");
-            switch (read(sc, "Enter choice: ")) {
-                case "1":
-                    showSavings();
-                    break;
-                case "2":
-                    setSavingsGoal(readAmount(read(sc, "Monthly savings goal (RM): ")));
-                    break;
-                case "3":
-                    if (readYesNo(sc, "Clear savings goal? (y/n): ")) {
-                        setSavingsGoal(0);
-                    }
-                    break;
-                case "4":
-                    prepareBudgets();
-                    for (String tip : tips.getTips()) {
-                        System.out.println("- " + tip);
-                    }
-                    break;
-                case "0":
-                    return;
-                default:
-                    System.out.println("Invalid choice.");
+            showPendingWarning();
+            try {
+                switch (read(sc, "Enter choice: ")) {
+                    case "1":
+                        showSavings();
+                        break;
+                    case "2":
+                        setSavingsGoal(readAmount(read(sc, "Monthly savings goal (RM): ")));
+                        break;
+                    case "3":
+                        if (readYesNo(sc, "Clear savings goal? (y/n): ")) {
+                            setSavingsGoal(0);
+                        }
+                        break;
+                    case "4":
+                        prepareBudgets();
+                        for (String tip : tips.getTips()) {
+                            System.out.println("- " + tip);
+                        }
+                        break;
+                    case "0":
+                        return;
+                    default:
+                        System.out.println("Invalid choice.");
+                }
+            } catch (InvalidAmountException | InvalidBudgetException | NumberFormatException | DateTimeParseException | IOException e) {
+                showOperationError(e);
             }
         }
     }
@@ -403,11 +453,11 @@ public class ConsoleMenu {
 
     private void settingsChanged() throws IOException {
         settingsUnsaved = true;
-        saveSettings();
+        savePendingChanges();
         System.out.println("Financial settings saved.");
     }
 
-    private void settingsMenu(Scanner sc) throws InvalidAmountException, InvalidBudgetException, IOException {
+    private void settingsMenu(Scanner sc) {
         while (true) {
             System.out.println("\n===== FINANCIAL SETTINGS =====");
             System.out.println("1. View Financial Settings");
@@ -416,29 +466,34 @@ public class ConsoleMenu {
             System.out.println("4. Set Budget Warning Percentage");
             System.out.println("5. Include Simulated Purchase in Average");
             System.out.println("0. Back to Main Menu");
-            switch (read(sc, "Enter choice: ")) {
-                case "1":
-                    showSettings();
-                    break;
-                case "2":
-                    context.settings.setEmergencyReserve(readAmount(read(sc, "Emergency reserve (RM): ")));
-                    settingsChanged();
-                    break;
-                case "3":
-                    setSavingsGoal(readAmount(read(sc, "Monthly savings goal (RM): ")));
-                    break;
-                case "4":
-                    context.settings.setBudgetWarningPercentage(readAmount(read(sc, "Warning percentage (1-100): ")));
-                    settingsChanged();
-                    break;
-                case "5":
-                    context.settings.setIncludeInAverage(readYesNo(sc, "Include simulated purchase? (y/n): "));
-                    settingsChanged();
-                    break;
-                case "0":
-                    return;
-                default:
-                    System.out.println("Invalid choice.");
+            showPendingWarning();
+            try {
+                switch (read(sc, "Enter choice: ")) {
+                    case "1":
+                        showSettings();
+                        break;
+                    case "2":
+                        context.settings.setEmergencyReserve(readAmount(read(sc, "Emergency reserve (RM): ")));
+                        settingsChanged();
+                        break;
+                    case "3":
+                        setSavingsGoal(readAmount(read(sc, "Monthly savings goal (RM): ")));
+                        break;
+                    case "4":
+                        context.settings.setBudgetWarningPercentage(readAmount(read(sc, "Warning percentage (1-100): ")));
+                        settingsChanged();
+                        break;
+                    case "5":
+                        context.settings.setIncludeInAverage(readYesNo(sc, "Include simulated purchase? (y/n): "));
+                        settingsChanged();
+                        break;
+                    case "0":
+                        return;
+                    default:
+                        System.out.println("Invalid choice.");
+                }
+            } catch (InvalidAmountException | InvalidBudgetException | NumberFormatException | IOException e) {
+                showOperationError(e);
             }
         }
     }
@@ -495,7 +550,7 @@ public class ConsoleMenu {
     // TRANSACTION MANAGEMENT
     // ==================================================
 
-    private void enterTransaction(Scanner sc, String type, int editId) throws InvalidTransactionException {
+    private void enterTransaction(Scanner sc, String type, int editId) throws InvalidTransactionException, InvalidAmountException {
         System.out.print("Date (YYYY-MM-DD): ");
         LocalDate date = LocalDate.parse(sc.nextLine().trim());
         String[] categories;
@@ -515,7 +570,7 @@ public class ConsoleMenu {
         }
         String category = categories[categoryChoice - 1];
         System.out.print("Amount (RM): ");
-        double amount = Double.parseDouble(sc.nextLine().trim());
+        double amount = readAmount(sc.nextLine().trim());
         System.out.print("Description: ");
         String description = sc.nextLine();
         if (editId == 0) {
@@ -548,7 +603,7 @@ public class ConsoleMenu {
         }
     }
 
-    private void editTransaction(Scanner sc) throws InvalidTransactionException {
+    private void editTransaction(Scanner sc) throws InvalidTransactionException, InvalidAmountException {
         System.out.print("Enter transaction ID: ");
         int id = Integer.parseInt(sc.nextLine().trim());
         Transaction existing = manager.findTransactionById(id);
@@ -561,10 +616,19 @@ public class ConsoleMenu {
         enterTransaction(sc, existing.getType(), id);
     }
 
-    private void deleteTransaction(Scanner sc) throws InvalidTransactionException {
-        System.out.print("Enter transaction ID: ");
-        int id = Integer.parseInt(sc.nextLine().trim());
-        manager.deleteTransaction(id);
+    private void deleteTransaction(Scanner sc) throws InvalidTransactionException, IOException {
+        int id = Integer.parseInt(read(sc, "Enter transaction ID: "));
+        Transaction existing = manager.findTransactionById(id);
+        if (existing == null) {
+            throw new InvalidTransactionException("Transaction ID not found.");
+        }
+        System.out.println(existing);
+        if (readYesNo(sc, "Delete this transaction? (y/n): ")) {
+            manager.deleteTransaction(id);
+            saveTransactionChange("Transaction deleted.");
+        } else {
+            System.out.println("Deletion cancelled.");
+        }
     }
 
     private void showSummary() {
@@ -576,8 +640,7 @@ public class ConsoleMenu {
     }
 
     private void showMonthlySummary(Scanner sc) {
-        System.out.print("Enter month (YYYY-MM): ");
-        YearMonth month = YearMonth.parse(sc.nextLine().trim());
+        YearMonth month = readMonth(sc);
         double income = manager.getMonthlyIncome(month);
         double expenses = manager.getMonthlyExpenses(month);
         System.out.println("\n===== MONTHLY SUMMARY =====");

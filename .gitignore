@@ -25,3 +25,6 @@ ai_log.txt
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# SpendWise runtime application lock
+/.spendwise.lock
