@@ -36,6 +36,7 @@ public class AppContext {
     public final AdvisorService advisor;
     public final WishlistManager wishlist;
     public final WishlistPlanner wishlistPlanner;
+    private final int skippedWishlistRecords;
 
     // Initialize shared application data and backend services
     public AppContext() throws IOException, InvalidBudgetException {
@@ -56,10 +57,10 @@ public class AppContext {
         // Load saved wishlist items
         wishlist = new WishlistManager();
 
-        int skipped = wishlist.load();
+        skippedWishlistRecords = wishlist.load();
 
-        if (skipped > 0) {
-            System.out.println("Warning: " + skipped + " invalid wishlist record(s) skipped.");
+        if (skippedWishlistRecords > 0) {
+            System.out.println("Warning: " + skippedWishlistRecords + " invalid wishlist record(s) skipped.");
         }
 
         // Prepare automatic budget rollover
@@ -81,6 +82,11 @@ public class AppContext {
 
         // Initialize online AI advisor and offline fallback
         advisor = new AdvisorService(new OnlineAIAdvisor(), new RuleBasedAdvisor());
+    }
+
+    // Return the number of invalid wishlist records skipped during startup
+    public int getSkippedWishlistRecords() {
+        return skippedWishlistRecords;
     }
 
     // Save all application data

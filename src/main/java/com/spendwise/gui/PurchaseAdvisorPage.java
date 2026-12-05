@@ -10,6 +10,7 @@ import com.spendwise.budget.FinancialSettings;
 import com.spendwise.exception.InvalidAmountException;
 import com.spendwise.exception.InvalidPaymentPlanException;
 import com.spendwise.history.PurchaseHistoryManager;
+import com.spendwise.history.PurchaseRecord;
 import com.spendwise.purchase.CashPayment;
 import com.spendwise.purchase.InstallmentPlan;
 import com.spendwise.purchase.PaymentOption;
@@ -122,6 +123,8 @@ public class PurchaseAdvisorPage extends JPanel {
                 + "is going, or what to buy first from your wishlist."));
         if (context == null) {
             loadWishlist();
+        } else {
+            showWishlistLoadWarning(context.getSkippedWishlistRecords());
         }
         refresh();
 
@@ -689,9 +692,10 @@ public class PurchaseAdvisorPage extends JPanel {
             }
         }
         try {
+            WishlistItem[] previous = copyWishlist();
             wishlist.addItem(new WishlistItem(name, msg.question[0], (int) msg.question[1],
                     msg.question[2], LocalDate.now()));
-            wishlist.save();
+            saveWishlistOrRestore(previous);
             msg.addedToWishlist = true;
             showWishlistBesideChat();
             addMessage(ChatMessage.fromWise("success", "Added " + name.trim() + " to your wishlist."));
@@ -707,11 +711,18 @@ public class PurchaseAdvisorPage extends JPanel {
     // Save the analysis and the advice the user saw to Member B's purchase history
     private void saveToHistory(ChatMessage msg) {
         try {
-            history.addRecord(msg.analysis.toPurchaseRecord(msg.text, msg.source));
-            msg.savedToHistory = true;
+            PurchaseRecord record = msg.analysis.toPurchaseRecord(msg.text, msg.source);
+            int index = history.getCount();
+            history.addRecord(record);
             if (saveHistoryToFile) {
-                FileManager.savePurchaseHistory(history);
+                try {
+                    FileManager.savePurchaseHistory(history);
+                } catch (IOException ex) {
+                    history.deteleRecord(index);
+                    throw ex;
+                }
             }
+            msg.savedToHistory = true;
             addMessage(ChatMessage.fromWise("success", "Saved " + msg.itemName
                     + " to your purchase history."));
         } catch (IllegalStateException ex) {
@@ -755,9 +766,10 @@ public class PurchaseAdvisorPage extends JPanel {
             if (itemMonths > 0 && itemMonthly * itemMonths < itemPrice - 0.01) {
                 throw new InvalidPaymentPlanException("Total instalments cannot be lower than the item price.");
             }
+            WishlistItem[] previous = copyWishlist();
             wishlist.addItem(new WishlistItem(name.getText(), itemPrice, itemMonths, itemMonthly,
                     LocalDate.now()));
-            wishlist.save();
+            saveWishlistOrRestore(previous);
             addMessage(ChatMessage.fromWise("success",
                     "Added " + name.getText().trim() + " to your wishlist."));
         } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
@@ -796,8 +808,9 @@ public class PurchaseAdvisorPage extends JPanel {
             return;
         }
         try {
+            WishlistItem[] previous = copyWishlist();
             wishlist.removeItem(index);
-            wishlist.save();
+            saveWishlistOrRestore(previous);
         } catch (InvalidPaymentPlanException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Wishlist", JOptionPane.ERROR_MESSAGE);
         } catch (IOException ex) {
@@ -807,12 +820,41 @@ public class PurchaseAdvisorPage extends JPanel {
         refresh();
     }
 
+    // Keep a copy of the current wishlist so a failed save can be undone.
+    private WishlistItem[] copyWishlist() {
+        WishlistItem[] previous = new WishlistItem[wishlist.getItemCount()];
+        for (int i = 0; i < previous.length; i++) {
+            previous[i] = wishlist.getItem(i);
+        }
+        return previous;
+    }
+
+    private void saveWishlistOrRestore(WishlistItem[] previous) throws IOException, InvalidPaymentPlanException {
+        try {
+            wishlist.save();
+        } catch (IOException ex) {
+            // Restore the same manager and the original order, including replaced items.
+            while (wishlist.getItemCount() > 0) {
+                wishlist.removeItem(wishlist.getItemCount() - 1);
+            }
+            for (WishlistItem item : previous) {
+                wishlist.addItem(item);
+            }
+            throw ex;
+        }
+    }
+
+    // Display the same warning for standalone and shared-context loading.
+    private void showWishlistLoadWarning(int skipped) {
+        if (skipped > 0) {
+            addMessage(ChatMessage.error(skipped + " wishlist record(s) could not be read and were skipped."));
+        }
+    }
+
     private void loadWishlist() {
         try {
             int skipped = wishlist.load();
-            if (skipped > 0) {
-                addMessage(ChatMessage.error(skipped + " wishlist record(s) could not be read and were skipped."));
-            }
+            showWishlistLoadWarning(skipped);
         } catch (IOException ex) {
             addMessage(ChatMessage.error("Your wishlist could not be loaded: " + ex.getMessage()));
         }
