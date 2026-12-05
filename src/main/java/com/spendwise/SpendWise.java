@@ -21,13 +21,11 @@ public class SpendWise {
             context = new AppContext();
 
         } catch (IOException e) {
-            System.out.println("Unable to initialize SpendWise.");
-            System.out.println("Storage error: " + e.getMessage());
+            System.out.println("Unable to initialize SpendWise. Storage error: " + e.getMessage());
             return;
 
         } catch (InvalidBudgetException e) {
-            System.out.println("Unable to initialize SpendWise.");
-            System.out.println("Budget error: " + e.getMessage());
+            System.out.println("Unable to initialize SpendWise. Budget error: " + e.getMessage());
             return;
         }
 
@@ -39,7 +37,7 @@ public class SpendWise {
             menu.run(sc);
 
         } catch (IOException e) {
-            System.out.println("Unable to save all pending transaction changes.");
+            System.out.println("Unable to save all pending financial changes.");
             System.out.println("Storage error: " + e.getMessage());
             System.out.println("Warning: Unsaved changes may be lost.");
         }
