@@ -5,32 +5,30 @@
 package com.spendwise;
 
 import java.util.Scanner;
+import java.util.NoSuchElementException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.io.IOException;
 import com.spendwise.transaction.Transaction;
 import com.spendwise.transaction.TransactionManager;
-import com.spendwise.transaction.TransactionFileStore;
 import com.spendwise.exception.InvalidTransactionException;
-
 /**
  * Provides a console interface for managing transactions
  * @author ziaho
  */
 public class ConsoleMenu {
+    private final AppContext context;
     private final TransactionManager manager;
-    private final TransactionFileStore store;
+    private boolean transactionsUnsaved;
 
-    public ConsoleMenu(TransactionManager manager, TransactionFileStore store) {
-        this.manager = manager;
-        this.store = store;
+    public ConsoleMenu(AppContext context) {
+        this.context = context;
+        this.manager = context.transactions;
     }
 
     // Display the main menu
-    public void run() {
-
-        Scanner sc = new Scanner(System.in);
+    public void run(Scanner sc) throws IOException {
 
         while (true) {
 
@@ -44,10 +42,15 @@ public class ConsoleMenu {
             System.out.println("7. Financial Summary");
             System.out.println("8. Monthly Summary");
             System.out.println("9. Save and Exit");
+
+            if (transactionsUnsaved) {
+                System.out.println("Warning: There are unsaved transaction changes.");
+            }
+
             System.out.print("Enter choice: ");
 
             if (!sc.hasNextLine()) {
-                return;
+                break;
             }
 
             String choice = sc.nextLine().trim();
@@ -56,13 +59,11 @@ public class ConsoleMenu {
                 switch (choice) {
                     case "1":
                         enterTransaction(sc, "INCOME", 0);
-                        store.save(manager);
-                        System.out.println("Income saved.");
+                        saveTransactionChange("Income saved.");
                         break;
                     case "2":
                         enterTransaction(sc, "EXPENSE", 0);
-                        store.save(manager);
-                        System.out.println("Expense saved.");
+                        saveTransactionChange("Expense saved.");
                         break;
                     case "3":
                         viewTransactions();
@@ -72,13 +73,11 @@ public class ConsoleMenu {
                         break;
                     case "5":
                         editTransaction(sc);
-                        store.save(manager);
-                        System.out.println("Transaction saved.");
+                        saveTransactionChange("Transaction saved.");
                         break;
                     case "6":
                         deleteTransaction(sc);
-                        store.save(manager);
-                        System.out.println("Transaction deleted.");
+                        saveTransactionChange("Transaction deleted.");
                         break;
                     case "7":
                         showSummary();
@@ -87,8 +86,8 @@ public class ConsoleMenu {
                         showMonthlySummary(sc);
                         break;
                     case "9":
-                        store.save(manager);
-                        System.out.println("Data saved.");
+                        savePendingTransactions();
+                        System.out.println("All transaction changes saved.");
                         System.out.println("Goodbye!");
                         return;
                     default:
@@ -105,8 +104,38 @@ public class ConsoleMenu {
                 System.out.println("Invalid date or month format.");
 
             } catch (IOException e) {
-                System.out.println("Saving failed. Changes may be unsaved.");
+                System.out.println("Saving failed: " + e.getMessage());
+                System.out.println("Changes are retained in memory.");
+                System.out.println("Fix the storage problem and save again before exiting.");
+
+            } catch (NoSuchElementException e) {
+                System.out.println("\nInput ended before the operation was completed.");
+                break;
             }
+        }
+
+        // Retry pending changes if console input ends unexpectedly
+        savePendingTransactions();
+        System.out.println("\nConsole input ended. All transaction changes saved.");
+        System.out.println("Goodbye!");
+    }
+
+    // Save transaction changes immediately
+    private void saveTransactionChange(String message) throws IOException {
+
+        transactionsUnsaved = true;
+
+        savePendingTransactions();
+
+        System.out.println(message);
+    }
+
+    // Retry saving any pending transaction changes
+    private void savePendingTransactions() throws IOException {
+
+        if (transactionsUnsaved) {
+            context.store.save(manager);
+            transactionsUnsaved = false;
         }
     }
 
@@ -215,7 +244,7 @@ public class ConsoleMenu {
 
     // Display overall financial information
     private void showSummary() {
-        
+
         System.out.println("\n===== FINANCIAL SUMMARY =====");
 
         System.out.printf("Total Income: RM%.2f%n", manager.getTotalIncome());
@@ -246,7 +275,7 @@ public class ConsoleMenu {
 
         for (int i = 0; i < categories.length; i++) {
             double spent = manager.getTotalExpensesByCategory(categories[i], month);
-            
+
             System.out.printf("%s: RM%.2f%n", categories[i], spent);
         }
     }
