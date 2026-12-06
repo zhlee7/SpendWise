@@ -21,7 +21,7 @@ public class WishlistPlanner {
     // Run the normal purchase analysis for one wishlist item
     public PurchaseAnalysis analyse(WishlistItem item)
             throws InvalidAmountException, InvalidPaymentPlanException {
-        Purchase purchase = new Purchase(item.getName(), "Wishlist", item.getPrice());
+        Purchase purchase = new Purchase(item.getName(), Purchase.guessCategory(item.getName()), item.getPrice());
         return analyzer.analyze(purchase, item.getInstalmentMonths(),
                 item.getInstalmentPayment(), analyzer.estimateMonthlyAvailableFunds());
     }

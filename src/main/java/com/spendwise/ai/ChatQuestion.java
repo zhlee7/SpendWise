@@ -182,9 +182,12 @@ public class ChatQuestion {
         }
 
         // 4. Item name
-        String item = findItem(ITEM, text);
+        // Look for the item name with the prices taken out, so "afford a RM250 phone case"
+        // gives "phone case" instead of "RM"
+        String withoutPrices = MONEY.matcher(text).replaceAll(" ");
+        String item = findItem(ITEM, withoutPrices);
         if (item == null) {
-            item = findItem(ITEM_AFTER_FOR, text);
+            item = findItem(ITEM_AFTER_FOR, withoutPrices);
         }
         if (item == null) {
             item = findItem(ITEM_AT_START, text);

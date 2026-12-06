@@ -37,6 +37,43 @@ public class Purchase {
         this.price = price;
     }
 
+    // Keywords for guessing the category from the item name.
+    // Categories match TransactionManager's expense categories.
+    private static final String[] CATEGORIES = {"Shopping", "Entertainment", "Transport", "Food"};
+    private static final String[][] KEYWORDS = {
+        {"laptop", "computer", "pc", "phone", "iphone", "smartphone", "tablet", "ipad", "headphone",
+         "headphones", "earphone", "earphones", "earbuds", "airpods", "watch", "smartwatch", "camera",
+         "keyboard", "mouse", "monitor", "printer", "speaker", "charger", "shoe", "shoes", "sneaker",
+         "sneakers", "bag", "backpack", "clothes", "shirt", "jacket", "dress", "jeans", "book", "books",
+         "textbook", "calculator", "chair", "desk", "lamp", "furniture", "perfume", "makeup", "skincare"},
+        {"movie", "movies", "cinema", "concert", "ticket", "tickets", "game", "games", "console", "ps5",
+         "playstation", "xbox", "nintendo", "netflix", "spotify", "subscription", "trip", "holiday",
+         "vacation", "karaoke", "festival", "guitar"},
+        {"bike", "bicycle", "motorcycle", "motorbike", "scooter", "car", "grab", "bus", "train", "flight",
+         "petrol", "helmet", "taxi"},
+        {"food", "meal", "meals", "dinner", "lunch", "breakfast", "buffet", "coffee", "groceries",
+         "grocery", "snack", "snacks", "restaurant", "cake"}
+    };
+
+    // Guess the category from the item name, e.g. "Gaming laptop" -> "Shopping".
+    // Returns "Others" when no keyword matches.
+    public static String guessCategory(String itemName) {
+        if (itemName == null) {
+            return "Others";
+        }
+        String[] words = itemName.toLowerCase().split("[^a-z0-9]+");
+        for (int c = 0; c < KEYWORDS.length; c++) {
+            for (int w = 0; w < words.length; w++) {
+                for (int k = 0; k < KEYWORDS[c].length; k++) {
+                    if (words[w].equals(KEYWORDS[c][k])) {
+                        return CATEGORIES[c];
+                    }
+                }
+            }
+        }
+        return "Others";
+    }
+
     // Getter methods
     public String getItemName() {
         return itemName;
