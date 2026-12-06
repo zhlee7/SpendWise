@@ -10,6 +10,7 @@ import java.time.LocalDate;
 
 /**
  * Quick test for Member D's purchase analyzer (run this file directly).
+ * @author irene
  */
 public class PurchaseAnalyzerDemo {
 

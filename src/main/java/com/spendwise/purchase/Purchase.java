@@ -5,6 +5,7 @@ import com.spendwise.exception.InvalidPaymentPlanException;
 
 /**
  * Stores the details of an item the user is thinking of buying.
+ * @author irene
  */
 public class Purchase {
 

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.spendwise.gui;
 
 import com.spendwise.budget.Budget;
@@ -46,7 +42,7 @@ public class BudgetPage extends JPanel {
         removeAll();
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(16, 20, 20, 20));
-        content.add(UIComponents.caption("SPENDWISE  /  " + month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
+        content.add(UIComponents.caption("SPENDWISE  /  BUDGETS  \u00B7  " + month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
         content.add(UIComponents.label("Make every ringgit count.", ThemeManager.TITLE, ThemeManager.TEXT));
         content.add(UIComponents.caption("Set your limits, track your spending and plan ahead."));
         gap(content, 14);

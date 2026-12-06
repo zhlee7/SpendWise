@@ -5,6 +5,7 @@ import java.time.LocalDate;
 
 /**
  * Stores the full result of one purchase analysis.
+ * @author irene
  */
 public class PurchaseAnalysis {
 

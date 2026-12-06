@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.spendwise.gui;
 
 import com.spendwise.budget.FinancialSettings;
@@ -43,7 +39,7 @@ public class FinancialSettingsPage extends JPanel {
         removeAll();
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(18, 22, 20, 22));
-        content.add(UIComponents.caption("SPENDWISE  /  PREFERENCES"));
+        content.add(UIComponents.caption("SPENDWISE  /  SETTINGS"));
         content.add(UIComponents.label("Make SpendWise yours.", ThemeManager.TITLE, ThemeManager.TEXT));
         content.add(UIComponents.caption("Choose the financial rules that guide your forecasts and alerts."));
         gap(content, 14);

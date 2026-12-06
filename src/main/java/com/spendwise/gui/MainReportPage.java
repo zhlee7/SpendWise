@@ -6,6 +6,9 @@ import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
+/**
+ * @author eeling
+ */
 public class MainReportPage extends JPanel {
 
     private final ReportPage reportPage;

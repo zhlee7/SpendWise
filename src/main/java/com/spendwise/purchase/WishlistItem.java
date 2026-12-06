@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 /**
  * An item the user wants to buy later.
+ * @author irene
  */
 public class WishlistItem {
 

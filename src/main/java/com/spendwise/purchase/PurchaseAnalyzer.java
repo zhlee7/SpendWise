@@ -11,6 +11,7 @@ import java.time.YearMonth;
 
 /**
  * Compares the payment options for a purchase and recommends one.
+ * @author irene
  */
 public class PurchaseAnalyzer {
 

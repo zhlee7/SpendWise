@@ -1,6 +1,9 @@
 //
 package com.spendwise.history;
 
+/**
+ * @author eeling
+ */
 public class PurchaseHistoryManager {
     
     private PurchaseRecord[] records = new PurchaseRecord[100];

@@ -19,7 +19,10 @@ import com.spendwise.exception.InvalidTransactionException;
 import com.spendwise.exception.InvalidBudgetException;
 import com.spendwise.exception.InvalidAmountException;
 
-/** Provides a console interface for managing SpendWise features. */
+/**
+ * Provides a console interface for managing SpendWise features.
+ * @author ziaho
+ */
 public class ConsoleMenu {
 
     private final AppContext context;

@@ -8,6 +8,9 @@ import java.time.LocalDate;
 import javax.swing.*;
 
 //test window for transaction gui
+/**
+ * @author ziaho
+ */
 public class TransactionPageDemo {
 
     private final TransactionManager transactions = new TransactionManager();

@@ -8,6 +8,9 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import javax.swing.*;
 
+/**
+ * @author eeling
+ */
 public class ReportPageDemo {
 
     private final TransactionManager transactions =

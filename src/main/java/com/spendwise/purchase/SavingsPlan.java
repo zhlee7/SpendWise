@@ -2,6 +2,7 @@ package com.spendwise.purchase;
 
 /**
  * Save money first, then buy the item later.
+ * @author irene
  */
 public class SavingsPlan extends PaymentOption {
 

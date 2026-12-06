@@ -1,5 +1,6 @@
 package com.spendwise.gui;
 
+import com.spendwise.exception.InvalidDateException;
 import com.spendwise.exception.InvalidTransactionException;
 import com.spendwise.transaction.Transaction;
 import com.spendwise.transaction.TransactionManager;
@@ -20,6 +21,9 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableRowSorter;
 
+/**
+ * @author ziaho
+ */
 public class TransactionPage extends JPanel {
 
     private final TransactionManager transactions;
@@ -76,7 +80,7 @@ public class TransactionPage extends JPanel {
         JPanel background = UIComponents.pageBackground(new BorderLayout(0, 14));
         background.setBorder(new EmptyBorder(16, 20, 20, 20));
         JPanel header = vertical();
-        header.add(UIComponents.caption("SPENDWISE / TRANSACTIONS"));
+        header.add(UIComponents.caption("SPENDWISE  /  TRANSACTIONS"));
         header.add(UIComponents.label("Track every ringgit.", ThemeManager.TITLE, ThemeManager.TEXT));
         header.add(UIComponents.caption("Manage your income and expenses in one place."));
         header.add(Box.createVerticalStrut(14));
@@ -467,6 +471,11 @@ public class TransactionPage extends JPanel {
             } catch (DateTimeParseException ex) {
                 showError("Enter a valid date in yyyy-MM-dd format.");
                 continue;
+            } catch (InvalidDateException ex) {
+                // Caught before InvalidTransactionException because it is a subclass of it
+                showError(ex.getMessage());
+                date.requestFocusInWindow();
+                continue;
             } catch (NumberFormatException ex) {
                 showError("Enter a valid numeric amount, for example 12.50.");
                 continue;
@@ -590,12 +599,12 @@ public class TransactionPage extends JPanel {
     }
 
     private String money(double amount) {
-        return String.format(Locale.ROOT, "%,.2f", amount);
+        return String.format(Locale.ROOT, "RM%,.2f", amount);
     }
 
     private static class TransactionTableModel extends AbstractTableModel {
         private final Transaction[] records;
-        private final String[] columns = {"ID", "Date", "Type", "Category", "Amount (RM)", "Description"};
+        private final String[] columns = {"ID", "Date", "Type", "Category", "Amount", "Description"};
 
         TransactionTableModel(Transaction[] records) {
             this.records = records;

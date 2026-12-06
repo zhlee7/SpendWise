@@ -11,6 +11,9 @@ import java.time.LocalDate;
 
 import javax.swing.*;
 
+/**
+ * @author eeling
+ */
 public class MainReportPageDemo {
 
     private final TransactionManager transactions =

@@ -2,6 +2,7 @@ package com.spendwise.ai;
 
 /**
  * Checks that ChatQuestion reads typical chat messages correctly (run this file directly).
+ * @author irene
  */
 public class ChatQuestionTest {
 

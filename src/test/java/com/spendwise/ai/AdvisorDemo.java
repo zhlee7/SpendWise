@@ -11,6 +11,7 @@ import java.time.LocalDate;
 
 /**
  * Quick test for Member D's advisors (run this file directly).
+ * @author irene
  */
 public class AdvisorDemo {
 

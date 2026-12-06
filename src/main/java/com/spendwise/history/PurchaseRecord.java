@@ -1,5 +1,8 @@
 package com.spendwise.history;
 
+/**
+ * @author eeling
+ */
 public class PurchaseRecord {
 
     // Instance variables

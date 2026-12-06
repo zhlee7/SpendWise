@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.time.YearMonth;
 import javax.swing.*;
 
+/**
+ * @author ziaho
+ */
 public class MainFrame extends JFrame {
 
     private final AppContext context;

@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Online advisor that uses the Google Gemini API.
  * Java calculates all the numbers; the AI only adds a one-line explanation.
+ * @author irene
  */
 public class OnlineAIAdvisor extends AIAdvisor {
 

@@ -5,6 +5,7 @@ import com.spendwise.purchase.PurchaseAnalysis;
 
 /**
  * Tries the online AI first and switches to the offline advisor if it fails.
+ * @author irene
  */
 public class AdvisorService {
 

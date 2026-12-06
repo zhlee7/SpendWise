@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 /**
  * Checks saving, loading and removing wishlist items (run this file directly).
+ * @author irene
  */
 public class WishlistManagerTest {
 

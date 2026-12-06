@@ -1,6 +1,9 @@
 package com.spendwise.exception;
 
-public class InvalidDateException extends Exception{
+/**
+ * @author eeling
+ */
+public class InvalidDateException extends InvalidTransactionException {
     
     public InvalidDateException (String message){
         super(message);

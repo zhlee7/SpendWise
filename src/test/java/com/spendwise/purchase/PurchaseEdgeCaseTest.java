@@ -8,6 +8,7 @@ import java.time.LocalDate;
 /**
  * Checks the edge cases from the code review (run this file directly).
  * Uses in-memory data only, no files are touched.
+ * @author irene
  */
 public class PurchaseEdgeCaseTest {
 

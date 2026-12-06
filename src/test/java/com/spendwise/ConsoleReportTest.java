@@ -10,7 +10,10 @@ import java.util.Scanner;
 import com.spendwise.history.PurchaseRecord;
 import com.spendwise.storage.FileManager;
 
-/** Tests report and purchase history integration through the main console. */
+/**
+ * Tests report and purchase history integration through the main console.
+ * @author ziaho
+ */
 public class ConsoleReportTest {
 
     private static int passed;

@@ -12,6 +12,9 @@ import java.util.Locale;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
+/**
+ * @author eeling
+ */
 public class ReportPage extends JPanel {
 
     private final TransactionManager transactions;

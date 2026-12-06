@@ -11,6 +11,7 @@ import java.time.YearMonth;
 /**
  * Offline advisor that gives advice as a short list of key facts.
  * Always works, so it is used when the online AI is unavailable.
+ * @author irene
  */
 public class RuleBasedAdvisor extends AIAdvisor {
 

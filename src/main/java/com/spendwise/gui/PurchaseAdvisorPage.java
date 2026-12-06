@@ -37,6 +37,7 @@ import javax.swing.border.EmptyBorder;
  * Member D's page: chat with Mr. Wise plus a wishlist.
  * Java parses each question and calculates every number;
  * the AI only explains the result in plain words.
+ * @author irene
  */
 public class PurchaseAdvisorPage extends JPanel {
 
@@ -208,8 +209,7 @@ public class PurchaseAdvisorPage extends JPanel {
 
         JPanel header = UIComponents.panel(new BorderLayout(12, 0));
         JPanel titles = vertical();
-        titles.add(UIComponents.caption("SPENDWISE  /  "
-                + YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
+        titles.add(UIComponents.caption("SPENDWISE  /  PURCHASE ADVISOR"));
         titles.add(UIComponents.label("Ask Mr. Wise", ThemeManager.TITLE, ThemeManager.TEXT));
         titles.add(UIComponents.caption(
                 "Check if you can afford something, review your spending and plan your wishlist."));
