@@ -43,16 +43,21 @@ public class PurchaseAdvisorPage extends JPanel {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final int MAX_MESSAGES = 100;
-    private static final int WISHLIST_WIDTH = 300;
-    // Short button labels and the full questions they send
+    private static final int WISHLIST_WIDTH = 320;
+    private static final int MAX_BUBBLE_WIDTH = 760;   // Mr. Wise bubbles stop growing here
+    private static final String PLACEHOLDER = "Ask about a price, your spending or your wishlist";
+    private static final String CHAT_NOTE = "Chats aren't kept after you close SpendWise. "
+            + "Tap \"Save to history\" to keep a result.";
+    // One example for each kind of question (short label, full question it sends)
     private static final String[] SUGGESTION_LABELS = {
-        "Laptop for RM1800?", "Phone on instalment?", "My spending", "Will my money last?"
+        "Can I afford a RM1800 laptop?", "Phone: cash or instalment?", "How's my spending?",
+        "What should I buy first?"
     };
     private static final String[] SUGGESTIONS = {
         "Can I afford a laptop for RM1800?",
         "Phone RM2400 or 12 x RM210?",
         "How is my spending this month?",
-        "Will my money last this month?"
+        "What should I buy first?"
     };
 
     // Shared backend objects
@@ -76,6 +81,7 @@ public class PurchaseAdvisorPage extends JPanel {
     private boolean twoRowChips = false;   // chat area too small for one row of suggestions
     private boolean sideBySide = true;     // room for chat and wishlist next to each other
     private String draft = "";
+    private LocalDate chatStarted = LocalDate.now();
 
     // Swing components rebuilt on every refresh
     private JTextField input;
@@ -118,9 +124,11 @@ public class PurchaseAdvisorPage extends JPanel {
             this.advisor = context.advisor;
         }
 
-        addMessage(ChatMessage.fromWise("welcome",
+        ChatMessage welcome = ChatMessage.fromWise("welcome",
                 "Hi, I'm Mr. Wise! Ask me if you can afford something, how your spending "
-                + "is going, or what to buy first from your wishlist."));
+                + "is going, or what to buy first from your wishlist.");
+        welcome.note = CHAT_NOTE;
+        addMessage(welcome);
         if (context == null) {
             loadWishlist();
         } else {
@@ -133,7 +141,7 @@ public class PurchaseAdvisorPage extends JPanel {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
                 int width = chatWidth();
-                if ((width < 620) != narrow || (width < 900) != twoRowChips
+                if ((width < 620) != narrow || (width < 760) != twoRowChips
                         || hasRoomForBoth() != sideBySide) {
                     refresh();
                 }
@@ -193,7 +201,7 @@ public class PurchaseAdvisorPage extends JPanel {
         sideBySide = hasRoomForBoth();
         boolean wishlistOnly = wishlistOpen && !sideBySide;
         narrow = chatWidth() < 620;
-        twoRowChips = chatWidth() < 900;
+        twoRowChips = chatWidth() < 760;
 
         JPanel content = UIComponents.panel(new BorderLayout(0, 12));
         content.setBorder(new EmptyBorder(16, 20, 20, 20));
@@ -266,6 +274,9 @@ public class PurchaseAdvisorPage extends JPanel {
         JPanel card = UIComponents.card(new BorderLayout(0, 10));
 
         JPanel list = vertical();
+        list.add(centered(UIComponents.caption(chatStarted.equals(LocalDate.now())
+                ? "Today" : chatStarted.format(DATE))));
+        gap(list, 8);
         for (int i = 0; i < messageCount; i++) {
             list.add(messages[i].fromUser ? userBubble(messages[i]) : wiseBubble(messages[i]));
             gap(list, 10);
@@ -275,17 +286,17 @@ public class PurchaseAdvisorPage extends JPanel {
         chatScroll = scroll(top);
         card.add(chatScroll, BorderLayout.CENTER);
 
-        // Suggested questions + text box
+        // Suggested questions (one row of small buttons) + text box
         JPanel composer = vertical();
         JPanel chips = twoRowChips
                 ? UIComponents.panel(new GridLayout(2, 2, 6, 6))
                 : UIComponents.panel(new GridLayout(1, SUGGESTIONS.length, 6, 0));
         for (int i = 0; i < SUGGESTIONS.length; i++) {
             String question = SUGGESTIONS[i];
-            JButton chip = UIComponents.button(SUGGESTION_LABELS[i],
-                    ThemeManager.companionBackground(), ThemeManager.TEXT);
+            JButton chip = smallButton(SUGGESTION_LABELS[i], false);
+            chip.setFont(ThemeManager.SMALL.deriveFont(13f));
+            chip.setBorder(new EmptyBorder(8, 10, 8, 10));   // a little bigger than list buttons
             chip.setToolTipText(question);
-            chip.setFont(ThemeManager.SMALL);
             chip.setEnabled(!busy);
             chip.addActionListener(e -> ask(question));
             chips.add(chip);
@@ -294,7 +305,7 @@ public class PurchaseAdvisorPage extends JPanel {
         gap(composer, 8);
 
         JPanel row = UIComponents.panel(new BorderLayout(8, 0));
-        input = UIComponents.input(draft, 20);
+        input = placeholderInput(draft);
         input.addActionListener(e -> ask(input.getText()));
         row.add(input, BorderLayout.CENTER);
         JButton send = UIComponents.button(busy ? "Thinking..." : "Send");
@@ -342,22 +353,20 @@ public class PurchaseAdvisorPage extends JPanel {
         if (msg.text != null) {
             body.add(message(msg.text, msg.error ? ThemeManager.DANGER_TEXT : ThemeManager.TEXT));
         }
+        if (msg.note != null) {
+            gap(body, 4);
+            body.add(message(msg.note, ThemeManager.MUTED, ThemeManager.SMALL));
+        }
         if (msg.rows != null) {
             body.add(adviceTable(msg.rows));
         }
-        if (msg.source != null) {
-            gap(body, 4);
-            body.add(UIComponents.caption("Answered by: " + msg.source));
-            if (msg.onlineError != null && !msg.onlineError.isEmpty()) {
-                // Shows why the online AI was not used (e.g. no API key, no internet)
-                body.add(UIComponents.caption("Online AI unavailable: " + msg.onlineError));
-            }
-        }
+
+        // Footer: actions on the left, a small "who answered" tag on the right
+        JPanel footer = UIComponents.panel(new BorderLayout(8, 0));
         if (msg.question != null && !busy) {
-            gap(body, 8);
             JPanel actions = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
             if (msg.addedToWishlist) {
-                actions.add(UIComponents.caption("In your wishlist"));
+                actions.add(UIComponents.caption("In your wishlist  "));
             } else {
                 JButton add = smallButton("+ Add to wishlist", true);
                 add.addActionListener(e -> addToWishlist(msg));
@@ -371,10 +380,17 @@ public class PurchaseAdvisorPage extends JPanel {
                 save.addActionListener(e -> saveToHistory(msg));
                 actions.add(save);
             }
-            body.add(actions);
+            footer.add(actions, BorderLayout.WEST);
+        }
+        if (msg.source != null) {
+            footer.add(sourceTag(msg), BorderLayout.EAST);
+        }
+        if (footer.getComponentCount() > 0) {
+            gap(body, 8);
+            body.add(footer);
         }
         bubble.add(body, BorderLayout.CENTER);
-        row.add(bubble, BorderLayout.CENTER);
+        row.add(new CappedWidth(bubble, MAX_BUBBLE_WIDTH), BorderLayout.CENTER);
         return row;
     }
 
@@ -383,6 +399,7 @@ public class PurchaseAdvisorPage extends JPanel {
         JPanel box = vertical();
         PaymentOption best = analysis.getRecommendedOption();
         box.add(UIComponents.caption(analysis.getPurchase().getItemName().toUpperCase(Locale.ROOT)
+                + "  ·  " + analysis.getPurchase().getCategory().toUpperCase(Locale.ROOT)
                 + "  ·  " + money(analysis.getPurchase().getPrice())));
         String headline = analysis.hasEnoughData() ? verdict(best) + "  ·  " + buyDateText(analysis)
                 : "Can't tell yet  ·  add some expenses first";
@@ -400,22 +417,31 @@ public class PurchaseAdvisorPage extends JPanel {
         return box;
     }
 
+    // One payment option. The recommended one gets a blue outline and a "Best" tag;
+    // colour is only used where something needs attention.
     private JPanel optionTile(PurchaseAnalysis analysis, int index) {
         PaymentOption option = analysis.getOption(index);
         boolean affordable = option.isAffordable(analysis.getAvailableSavings(),
                 analysis.getMonthlyAvailableFunds());
         boolean best = option == analysis.getRecommendedOption();
 
-        JPanel tile = UIComponents.card(new BorderLayout(), ThemeManager.BACKGROUND);
+        JPanel tile = roundedPanel(new BorderLayout(), ThemeManager.BACKGROUND,
+                best ? ThemeManager.SECONDARY : ThemeManager.BORDER, best ? 2 : 1);
         tile.setBorder(new EmptyBorder(8, 10, 8, 10));
         JPanel body = vertical();
-        body.add(UIComponents.label(shortName(option), ThemeManager.BODY.deriveFont(Font.BOLD),
-                ThemeManager.TEXT));
-        gap(body, 4);
-        body.add(pill(best ? "Best" : affordable ? "OK" : "No",
-                best || affordable ? "On Track" : "High Risk"));
+
+        JPanel titleRow = UIComponents.panel(new BorderLayout(6, 0));
+        titleRow.add(UIComponents.label(shortName(option), ThemeManager.BODY.deriveFont(Font.BOLD),
+                ThemeManager.TEXT), BorderLayout.WEST);
+        if (best) {
+            titleRow.add(badge("Best"), BorderLayout.EAST);
+        }
+        body.add(titleRow);
         gap(body, 4);
         body.add(UIComponents.label(tileDetail(option, analysis), ThemeManager.SMALL, ThemeManager.TEXT));
+        if (!affordable) {
+            body.add(UIComponents.label("Not affordable now", ThemeManager.SMALL, ThemeManager.DANGER_TEXT));
+        }
         if (option.getExtraCost() > 0.01) {
             body.add(UIComponents.label("+" + money(option.getExtraCost()) + " extra",
                     ThemeManager.SMALL, ThemeManager.WARNING_TEXT));
@@ -427,7 +453,7 @@ public class PurchaseAdvisorPage extends JPanel {
                 : analysis.hasEnoughData() ? "Lasts: no limit" : "Lasts: no data yet";
         body.add(UIComponents.label(lasts, ThemeManager.SMALL,
                 early ? ThemeManager.DANGER_TEXT : ThemeManager.MUTED));
-        tile.add(body, BorderLayout.CENTER);
+        tile.add(body, BorderLayout.NORTH);   // keep text at the top when tiles differ in height
         return tile;
     }
 
@@ -448,16 +474,23 @@ public class PurchaseAdvisorPage extends JPanel {
         addHolder.add(addItem);
         titleRow.add(addHolder, BorderLayout.EAST);
         head.add(titleRow);
-        gap(head, 4);
+        gap(head, 8);
+
+        // Three summary tiles (numbers from Java)
+        double safe = Double.NaN;
+        JPanel tiles = UIComponents.panel(new GridLayout(1, 3, 6, 0));
         try {
-            double safe = analyzer.getSafeToSpendNow();
-            head.add(UIComponents.caption("Safe to spend now: "
-                    + (Double.isNaN(safe) ? "need spending data" : money(safe))));
-            head.add(UIComponents.caption("Spare each month: ~"
-                    + money(analyzer.estimateMonthlyAvailableFunds()) + " (estimate)"));
-            head.add(UIComponents.caption("Money lasts to: " + shortDate(analyzer.predictSurvivalDate(0))));
+            safe = analyzer.getSafeToSpendNow();
+            tiles.add(statTile("Safe now", Double.isNaN(safe) ? "No data" : moneyShort(safe)));
+            tiles.add(statTile("Per month", "~" + moneyShort(analyzer.estimateMonthlyAvailableFunds())));
+            tiles.add(statTile("Lasts to", compactDate(analyzer.predictSurvivalDate(0))));
+            head.add(tiles);
         } catch (InvalidAmountException ex) {
             head.add(UIComponents.caption(ex.getMessage()));
+        }
+        if (wishlist.getItemCount() > 1) {
+            gap(head, 8);
+            head.add(UIComponents.caption("Sorted by when you can buy"));
         }
         card.add(head, BorderLayout.NORTH);
 
@@ -466,8 +499,9 @@ public class PurchaseAdvisorPage extends JPanel {
             list.add(message("Your wishlist is empty. Ask Mr. Wise about an item, then tap "
                     + "\"Add to wishlist\".", ThemeManager.MUTED));
         }
-        for (int i = 0; i < wishlist.getItemCount(); i++) {
-            list.add(wishlistRow(i));
+        int[] order = priorityOrder();
+        for (int rank = 0; rank < order.length; rank++) {
+            list.add(wishlistRow(order[rank], rank + 1, Double.isNaN(safe) ? 0 : safe));
             gap(list, 8);
         }
         JPanel top = new ScrollContent();
@@ -481,29 +515,56 @@ public class PurchaseAdvisorPage extends JPanel {
         return card;
     }
 
-    private JPanel wishlistRow(int index) {
-        WishlistItem item = wishlist.getItem(index);
-        JPanel row = UIComponents.card(new BorderLayout(0, 6), ThemeManager.BACKGROUND);
-        row.setBorder(new EmptyBorder(10, 12, 10, 12));
+    // Item indexes ordered by earliest buy date (falls back to the saved order)
+    private int[] priorityOrder() {
+        try {
+            return planner.getPriorityOrder();
+        } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
+            int[] order = new int[wishlist.getItemCount()];
+            for (int i = 0; i < order.length; i++) {
+                order[i] = i;
+            }
+            return order;
+        }
+    }
 
-        // Top line: item name with small actions on the right
+    // Bar colour matches the status pill under it
+    private Color progressColor(String status) {
+        switch (status) {
+            case "Buy now": return ThemeManager.SUCCESS;
+            case "Instalment": return ThemeManager.SECONDARY;
+            case "Save first": return ThemeManager.WARNING;
+            case "Not yet": return ThemeManager.DANGER;
+            default: return ThemeManager.MUTED;
+        }
+    }
+
+    private JPanel statTile(String label, String value) {
+        JPanel tile = roundedPanel(null, ThemeManager.BACKGROUND, null, 0);
+        tile.setLayout(new BoxLayout(tile, BoxLayout.Y_AXIS));
+        tile.setBorder(new EmptyBorder(6, 8, 6, 8));
+        tile.add(UIComponents.label(label, ThemeManager.SMALL, ThemeManager.MUTED));
+        tile.add(UIComponents.label(value, ThemeManager.SMALL.deriveFont(Font.BOLD), ThemeManager.TEXT));
+        return tile;
+    }
+
+    private JPanel wishlistRow(int index, int rank, double safe) {
+        WishlistItem item = wishlist.getItem(index);
+        JPanel row = roundedPanel(new BorderLayout(0, 4), ThemeManager.BACKGROUND, null, 0);
+        row.setBorder(new EmptyBorder(10, 12, 10, 8));
+
+        // Top line: rank + name, small remove button on the right
         JPanel top = UIComponents.panel(new BorderLayout(8, 0));
-        top.add(UIComponents.label(item.getName(), ThemeManager.BODY.deriveFont(Font.BOLD),
-                ThemeManager.TEXT), BorderLayout.CENTER);
-        JPanel actions = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-        JButton askButton = smallButton("Ask", true);
-        askButton.setEnabled(!busy);
-        askButton.setToolTipText("Ask Mr. Wise about " + item.getName());
-        askButton.addActionListener(e -> askAboutItem(item));
-        actions.add(askButton);
-        JButton remove = smallButton("Remove", false);
-        remove.setToolTipText("Remove " + item.getName());
+        JLabel name = UIComponents.label("<html><span style='color:" + hex(ThemeManager.MUTED) + "'>#"
+                + rank + "</span>&nbsp; " + escapeHtml(item.getName()) + "</html>",
+                ThemeManager.BODY.deriveFont(Font.BOLD), ThemeManager.TEXT);
+        top.add(name, BorderLayout.CENTER);
+        JButton remove = iconButton("\u00D7", "Remove " + item.getName());
         remove.addActionListener(e -> removeFromWishlist(index));
-        actions.add(remove);
-        top.add(actions, BorderLayout.EAST);
+        top.add(remove, BorderLayout.EAST);
         row.add(top, BorderLayout.NORTH);
 
-        // Price, then status
+        // Price, progress bar, then status and "Ask"
         JPanel info = vertical();
         String price = money(item.getPrice());
         if (item.getInstalmentMonths() > 0) {
@@ -514,12 +575,37 @@ public class PurchaseAdvisorPage extends JPanel {
         try {
             PurchaseAnalysis analysis = planner.analyse(item);
             String status = planner.getStatus(analysis);
+
+            // Same progress style as the Reports page: label left, amount right, blue bar
+            double percent = Math.min(100, safe / item.getPrice() * 100);
+            JPanel progressRow = UIComponents.panel(new BorderLayout(8, 0));
+            progressRow.add(UIComponents.label(status.equals("Buy now") ? "Ready to buy" : "Ready now",
+                    ThemeManager.SMALL, ThemeManager.MUTED), BorderLayout.WEST);
+            progressRow.add(UIComponents.label(moneyShort(Math.min(safe, item.getPrice())) + " of "
+                    + moneyShort(item.getPrice()) + "  \u00B7  " + Math.round(percent) + "%",
+                    ThemeManager.SMALL, ThemeManager.MUTED), BorderLayout.EAST);
+            info.add(progressRow);
+            gap(info, 4);
+            JProgressBar bar = UIComponents.progress(percent, progressColor(status));
+            bar.setPreferredSize(new Dimension(100, 9));   // a bit slimmer than Reports (14 px)
+            bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 9));
+            info.add(bar);
+            gap(info, 8);
+
+            JPanel bottom = UIComponents.panel(new BorderLayout(8, 0));
             if (status.equals("Save first")) {
-                info.add(pill("From " + shortDate(planner.getBuyDate(analysis)), "At Risk"));
+                bottom.add(pill("From " + shortDate(planner.getBuyDate(analysis)), "At Risk"),
+                        BorderLayout.WEST);
             } else {
-                info.add(pill(status, status.equals("Not yet") ? "High Risk"
-                        : status.equals("Need data") ? "At Risk" : "On Track"));
+                bottom.add(pill(status, status.equals("Not yet") ? "High Risk"
+                        : status.equals("Need data") ? "At Risk" : "On Track"), BorderLayout.WEST);
             }
+            JButton askButton = linkButton("Ask \u203A");
+            askButton.setEnabled(!busy);
+            askButton.setToolTipText("Ask Mr. Wise about " + item.getName());
+            askButton.addActionListener(e -> askAboutItem(item));
+            bottom.add(askButton, BorderLayout.EAST);
+            info.add(bottom);
         } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
             info.add(UIComponents.caption(ex.getMessage()));
         }
@@ -582,7 +668,7 @@ public class PurchaseAdvisorPage extends JPanel {
     private void answerPurchase(String name, double price, int months, double monthly) {
         final PurchaseAnalysis analysis;
         try {
-            Purchase purchase = new Purchase(name, "Others", price);
+            Purchase purchase = new Purchase(name, Purchase.guessCategory(name), price);
             analysis = analyzer.analyze(purchase, months, monthly,
                     analyzer.estimateMonthlyAvailableFunds());
         } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
@@ -710,6 +796,15 @@ public class PurchaseAdvisorPage extends JPanel {
 
     // Save the analysis and the advice the user saw to Member B's purchase history
     private void saveToHistory(ChatMessage msg) {
+        if (alreadySavedToday(msg.analysis)) {
+            int answer = JOptionPane.showConfirmDialog(this, "You already saved "
+                    + msg.analysis.getPurchase().getItemName() + " ("
+                    + money(msg.analysis.getPurchase().getPrice()) + ") today. Save it again?",
+                    "Purchase history", JOptionPane.YES_NO_OPTION);
+            if (answer != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
         try {
             PurchaseRecord record = msg.analysis.toPurchaseRecord(msg.text, msg.source);
             int index = history.getCount();
@@ -724,7 +819,7 @@ public class PurchaseAdvisorPage extends JPanel {
             }
             msg.savedToHistory = true;
             addMessage(ChatMessage.fromWise("success", "Saved " + msg.itemName
-                    + " to your purchase history."));
+                    + " to your purchase history. You can find it in Reports \u2192 Purchase History."));
         } catch (IllegalStateException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Purchase history",
                     JOptionPane.ERROR_MESSAGE);
@@ -733,6 +828,20 @@ public class PurchaseAdvisorPage extends JPanel {
                     + ex.getMessage(), "Purchase history", JOptionPane.ERROR_MESSAGE);
         }
         refresh();
+    }
+
+    // Same item, same price, saved today? (reads Member B's history, does not change it)
+    private boolean alreadySavedToday(PurchaseAnalysis analysis) {
+        String today = LocalDate.now().toString();
+        for (int i = 0; i < history.getCount(); i++) {
+            PurchaseRecord record = history.getRecord(i);
+            if (record != null && today.equals(record.getDate())
+                    && record.getItemName().equalsIgnoreCase(analysis.getPurchase().getItemName())
+                    && Math.abs(record.getPrice() - analysis.getPurchase().getPrice()) < 0.005) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // "+ Add item": type the details yourself
@@ -795,8 +904,11 @@ public class PurchaseAdvisorPage extends JPanel {
             messages[i] = null;
         }
         messageCount = 0;
-        addMessage(ChatMessage.fromWise("welcome",
-                "New chat started. What would you like to check?"));
+        ChatMessage welcome = ChatMessage.fromWise("welcome",
+                "New chat started. What would you like to check?");
+        welcome.note = CHAT_NOTE;
+        addMessage(welcome);
+        chatStarted = LocalDate.now();
         refresh();
     }
 
@@ -895,7 +1007,7 @@ public class PurchaseAdvisorPage extends JPanel {
     private String buyDateText(PurchaseAnalysis analysis) {
         LocalDate date = planner.getBuyDate(analysis);
         if (date == null) {
-            return "not possible yet";
+            return "can't afford it right now";
         }
         return date.isAfter(LocalDate.now()) ? "buy on " + date.format(DATE) : "buy today";
     }
@@ -1003,8 +1115,148 @@ public class PurchaseAdvisorPage extends JPanel {
         pane.setOpaque(false);
         pane.getViewport().setOpaque(false);
         pane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        pane.getVerticalScrollBar().setUnitIncrement(18);
+        JScrollBar bar = pane.getVerticalScrollBar();
+        bar.setUI(new ThinScrollBarUI());
+        bar.setOpaque(false);
+        bar.setPreferredSize(new Dimension(10, 0));
+        bar.setUnitIncrement(18);
         return pane;
+    }
+
+    // "Who answered" tag; hover to see the full reason
+    private JLabel sourceTag(ChatMessage msg) {
+        boolean online = msg.source.startsWith("Online");
+        JLabel tag = UIComponents.label("\u25CF " + (online ? "Online AI" : "Offline"),
+                ThemeManager.SMALL, online ? ThemeManager.SUCCESS : ThemeManager.MUTED);
+        String tip = "Answered by: " + msg.source;
+        if (msg.onlineError != null && !msg.onlineError.isEmpty()) {
+            tip += ". Online AI unavailable: " + msg.onlineError;
+        }
+        tag.setToolTipText(tip);
+        return tag;
+    }
+
+    private JLabel badge(String text) {
+        JLabel label = new JLabel(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        label.setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
+        label.setForeground(ThemeManager.isDarkMode() ? Color.WHITE : ThemeManager.PRIMARY);
+        label.setBackground(ThemeManager.companionBackground());
+        label.setBorder(new EmptyBorder(1, 8, 1, 8));
+        return label;
+    }
+
+    // Rounded panel with an optional outline (border = null for none)
+    private JPanel roundedPanel(LayoutManager layout, Color background, Color border, int stroke) {
+        JPanel panel = new JPanel(layout) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(background);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                if (border != null && stroke > 0) {
+                    g2.setColor(border);
+                    g2.setStroke(new BasicStroke(stroke));
+                    int inset = stroke / 2;
+                    g2.drawRoundRect(inset, inset, getWidth() - 1 - stroke + 1, getHeight() - 1 - stroke + 1,
+                            14, 14);
+                }
+                g2.dispose();
+            }
+        };
+        panel.setOpaque(false);
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return panel;
+    }
+
+    // Text field that shows a grey hint while it is empty
+    private JTextField placeholderInput(String text) {
+        JTextField field = new JTextField(text, 20) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (getText().isEmpty()) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(ThemeManager.MUTED);
+                    g2.setFont(getFont());
+                    Insets in = getInsets();
+                    FontMetrics fm = g2.getFontMetrics();
+                    g2.drawString(PLACEHOLDER, in.left,
+                            (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
+                    g2.dispose();
+                }
+            }
+        };
+        JTextField style = UIComponents.input("", 20);   // copy the shared input style
+        field.setFont(style.getFont());
+        field.setForeground(style.getForeground());
+        field.setCaretColor(style.getCaretColor());
+        field.setBackground(style.getBackground());
+        field.setBorder(style.getBorder());
+        return field;
+    }
+
+    // Small text-only button, e.g. "Ask >"
+    private JButton linkButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
+        button.setForeground(ThemeManager.isDarkMode() ? ThemeManager.ACCENT : ThemeManager.SECONDARY);
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        button.setOpaque(false);
+        button.setBorder(new EmptyBorder(2, 6, 2, 4));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
+    // Small icon-only button with a tooltip (e.g. remove)
+    private JButton iconButton(String symbol, String tooltip) {
+        JButton button = linkButton(symbol);
+        button.setFont(ThemeManager.BODY.deriveFont(16f));
+        button.setForeground(ThemeManager.MUTED);
+        button.setToolTipText(tooltip);
+        button.getAccessibleContext().setAccessibleName(tooltip);
+        return button;
+    }
+
+    private JPanel centered(JComponent component) {
+        JPanel panel = UIComponents.panel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        panel.add(component);
+        return panel;
+    }
+
+    // "30 Dec" this year, "Feb 2027" for later years (fits the small tile)
+    private String compactDate(LocalDate value) {
+        if (value == null) {
+            return "N/A";
+        }
+        String pattern = value.getYear() == LocalDate.now().getYear() ? "d MMM" : "MMM yyyy";
+        return value.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH));
+    }
+
+    private String moneyShort(double value) {
+        return Double.isFinite(value) ? String.format(Locale.ROOT, "RM%,.0f", value) : "N/A";
+    }
+
+    private static String hex(Color color) {
+        return String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
+    }
+
+    private static String escapeHtml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private JPanel vertical() {
@@ -1031,6 +1283,12 @@ public class PurchaseAdvisorPage extends JPanel {
         return text;
     }
 
+    private JTextArea message(String value, Color color, Font font) {
+        JTextArea text = message(value, color);
+        text.setFont(font);
+        return text;
+    }
+
     private void styleText(JTextArea text, Color color) {
         text.setFont(ThemeManager.BODY);
         text.setForeground(color);
@@ -1051,6 +1309,7 @@ public class PurchaseAdvisorPage extends JPanel {
         String mascot = "happy";
         String source;               // which advisor answered
         String onlineError;          // why the online AI failed (empty if it worked)
+        String note;                 // small grey line under the text
         PurchaseAnalysis analysis;   // purchase result card
         double[] question;           // price, months, monthly (for "Add to wishlist")
         String itemName;
@@ -1075,6 +1334,78 @@ public class PurchaseAdvisorPage extends JPanel {
             ChatMessage m = fromWise("surprised", text);
             m.error = true;
             return m;
+        }
+    }
+
+    // Keeps its child at most maxWidth wide (left aligned) so long answers stay readable
+    private static class CappedWidth extends JPanel {
+        private final int maxWidth;
+
+        CappedWidth(Component child, int maxWidth) {
+            super(null);
+            this.maxWidth = maxWidth;
+            setOpaque(false);
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+            add(child);
+        }
+
+        private int innerWidth() {
+            return Math.min(getWidth() > 0 ? getWidth() : maxWidth, maxWidth);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Component child = getComponent(0);
+            int width = innerWidth();
+            child.setSize(width, child.getHeight() > 0 ? child.getHeight() : 10);
+            child.doLayout();
+            return new Dimension(width, child.getPreferredSize().height);
+        }
+
+        @Override
+        public void doLayout() {
+            getComponent(0).setBounds(0, 0, innerWidth(), getHeight());
+        }
+    }
+
+    // Thin, theme-coloured scroll bar without arrow buttons
+    private static class ThinScrollBarUI extends javax.swing.plaf.basic.BasicScrollBarUI {
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return emptyButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return emptyButton();
+        }
+
+        private JButton emptyButton() {
+            JButton button = new JButton();
+            Dimension zero = new Dimension(0, 0);
+            button.setPreferredSize(zero);
+            button.setMinimumSize(zero);
+            button.setMaximumSize(zero);
+            return button;
+        }
+
+        @Override
+        protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
+            // transparent track
+        }
+
+        @Override
+        protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
+            if (r.isEmpty() || !scrollbar.isEnabled()) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Color base = ThemeManager.SECONDARY;
+            g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(),
+                    isThumbRollover() ? 200 : 130));
+            g2.fillRoundRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 8, 8);
+            g2.dispose();
         }
     }
 

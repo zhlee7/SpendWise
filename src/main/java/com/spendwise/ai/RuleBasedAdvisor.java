@@ -154,10 +154,15 @@ public class RuleBasedAdvisor extends AIAdvisor {
 
     @Override
     public String answerQuestion(String question, SpendingSummary summary) {
-        return line("Offline mode", "I can only answer set questions right now")
-             + line("Try", "\"Can I afford a laptop for RM1800?\"")
-             + line("Or", "\"How is my spending this month?\"")
-             + line("Or", "\"What should I buy first?\"").trim();
+        // Purchases, spending and the wishlist are handled by Java, so they still work offline.
+        // Only open questions like this one need the online AI.
+        return line("Offline mode", "Online AI is not available, but I can still help with:")
+             + line("Purchases", "Any question with a price, e.g. \"Can I afford a laptop for RM1800?\" "
+                     + "or \"Phone RM2400 or 12 x RM210\"")
+             + line("Spending", "e.g. \"How is my spending?\", \"Will my allowance last?\", "
+                     + "\"Am I over budget?\"")
+             + line("Wishlist", "e.g. \"What should I buy first?\"")
+             + line("Other", "General money questions need the online AI (internet + API key)").trim();
     }
 
     // One row of the list, e.g. "Verdict      : Save first"

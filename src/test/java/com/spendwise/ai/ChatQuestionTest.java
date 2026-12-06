@@ -31,7 +31,11 @@ public class ChatQuestionTest {
             "Laptop RM1200 with RM0/month for 6 months",
             "Laptop RM1,2,00",
             "Phone RM500 or RM700",
-            "Laptop RM1,200 with RM210/month for 6 months"
+            "Laptop RM1,200 with RM210/month for 6 months",
+            // Price written before the item name
+            "Can I afford a RM250 Phone case",
+            "Can I buy a RM400 bag?",
+            "Should I get an RM89 keyboard for my laptop?"
         };
 
         for (int i = 0; i < messages.length; i++) {
