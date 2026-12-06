@@ -579,7 +579,7 @@ public class PurchaseAdvisorPage extends JPanel {
             // Same progress style as the Reports page: label left, amount right, blue bar
             double percent = Math.min(100, safe / item.getPrice() * 100);
             JPanel progressRow = UIComponents.panel(new BorderLayout(8, 0));
-            progressRow.add(UIComponents.label(status.equals("Buy now") ? "Ready to buy" : "Ready now",
+            progressRow.add(UIComponents.label(status.equals("Buy now") ? "Ready to buy" : "Availablenow",
                     ThemeManager.SMALL, ThemeManager.MUTED), BorderLayout.WEST);
             progressRow.add(UIComponents.label(moneyShort(Math.min(safe, item.getPrice())) + " of "
                     + moneyShort(item.getPrice()) + "  \u00B7  " + Math.round(percent) + "%",
