@@ -12,6 +12,7 @@ public class AdvisorService {
     // volatile: the GUI can switch keys while an answer is being prepared
     private volatile AIAdvisor primaryAdvisor;   // can be null (offline only)
     private final AIAdvisor backupAdvisor;
+    private volatile boolean onlineVerified = false;   // true once Gemini has really worked
     private String lastAdvisorUsed = "";
     private String lastErrorMessage = "";
 
@@ -24,12 +25,14 @@ public class AdvisorService {
     // Use a new online advisor (after its key passed the connection test)
     public void connectOnline(OnlineAIAdvisor online) {
         primaryAdvisor = online;
+        onlineVerified = true;
         lastErrorMessage = "";
     }
 
     // Stop using the online AI; every answer comes from the offline advisor
     public void disconnectOnline() {
         primaryAdvisor = null;
+        onlineVerified = false;
         lastErrorMessage = "No API key. Use \"Connect AI\" to add one.";
     }
 
@@ -39,16 +42,38 @@ public class AdvisorService {
         return primary instanceof OnlineAIAdvisor && ((OnlineAIAdvisor) primary).hasKey();
     }
 
+    // True only after the online AI has worked (tested or answered) and has not failed since
+    public boolean isOnlineVerified() {
+        return onlineVerified && hasOnlineKey();
+    }
+
+    // Check a key that was loaded from config.txt (call this in the background)
+    public boolean verifyOnline() {
+        AIAdvisor primary = primaryAdvisor;
+        if (!(primary instanceof OnlineAIAdvisor) || !((OnlineAIAdvisor) primary).hasKey()) {
+            onlineVerified = false;
+            return false;
+        }
+        try {
+            ((OnlineAIAdvisor) primary).testConnection();
+            onlineVerified = true;
+            lastErrorMessage = "";
+        } catch (AIServiceException e) {
+            onlineVerified = false;
+            lastErrorMessage = e.getMessage();
+        }
+        return onlineVerified;
+    }
+
     public String getPurchaseAdvice(PurchaseAnalysis analysis) {
         AIAdvisor primary = primaryAdvisor;
         if (primary != null) {
             try {
                 String advice = primary.getPurchaseAdvice(analysis);
-                lastAdvisorUsed = primary.getName();
-                lastErrorMessage = "";
+                onlineWorked(primary);
                 return advice;
             } catch (AIServiceException e) {
-                lastErrorMessage = e.getMessage();
+                onlineFailed(e);
             }
         }
         return useBackupForPurchase(analysis);
@@ -59,11 +84,10 @@ public class AdvisorService {
         if (primary != null) {
             try {
                 String advice = primary.getSpendingAdvice(summary);
-                lastAdvisorUsed = primary.getName();
-                lastErrorMessage = "";
+                onlineWorked(primary);
                 return advice;
             } catch (AIServiceException e) {
-                lastErrorMessage = e.getMessage();
+                onlineFailed(e);
             }
         }
         return useBackupForSpending(summary);
@@ -74,11 +98,10 @@ public class AdvisorService {
         if (primary != null) {
             try {
                 String answer = primary.answerQuestion(question, summary);
-                lastAdvisorUsed = primary.getName();
-                lastErrorMessage = "";
+                onlineWorked(primary);
                 return answer;
             } catch (AIServiceException e) {
-                lastErrorMessage = e.getMessage();
+                onlineFailed(e);
             }
         }
         lastAdvisorUsed = backupAdvisor.getName();
@@ -87,6 +110,17 @@ public class AdvisorService {
         } catch (AIServiceException e) {
             return "Advice is not available right now.";
         }
+    }
+
+    private void onlineWorked(AIAdvisor primary) {
+        lastAdvisorUsed = primary.getName();
+        lastErrorMessage = "";
+        onlineVerified = true;
+    }
+
+    private void onlineFailed(AIServiceException e) {
+        lastErrorMessage = e.getMessage();
+        onlineVerified = false;
     }
 
     private String useBackupForPurchase(PurchaseAnalysis analysis) {

@@ -80,6 +80,7 @@ public class PurchaseAdvisorPage extends JPanel {
     private final ChatMessage[] messages = new ChatMessage[MAX_MESSAGES];
     private int messageCount = 0;
     private boolean busy = false;
+    private boolean checkingKey = false;   // testing a key saved in config.txt
     private boolean scrollToBottom = true;
     private boolean wishlistOpen = false;
     private boolean narrow = false;        // chat area too small for side-by-side tiles
@@ -128,6 +129,7 @@ public class PurchaseAdvisorPage extends JPanel {
             this.planner = context.wishlistPlanner;
             this.advisor = context.advisor;
         }
+        checkSavedKey();
 
         ChatMessage welcome = ChatMessage.fromWise("welcome",
                 "Hi, I'm Mr. Wise! Ask me if you can afford something, how your spending "
@@ -1128,15 +1130,38 @@ public class PurchaseAdvisorPage extends JPanel {
         return pane;
     }
 
-    // "Who answered" tag; hover to see the full reason
+    // A key saved in config.txt is only shown as Online after it passes a quick test
+    private void checkSavedKey() {
+        if (!advisor.hasOnlineKey() || advisor.isOnlineVerified()) {
+            return;
+        }
+        checkingKey = true;
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                advisor.verifyOnline();
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                checkingKey = false;
+                refresh();
+            }
+        }.execute();
+    }
+
     // Header: "● Online AI · Change key" or "● Offline · Connect AI"
     private JPanel connectionStatus() {
-        boolean online = advisor.hasOnlineKey() && advisor.getLastErrorMessage().isEmpty();
+        boolean online = advisor.isOnlineVerified();
         JPanel row = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        JLabel tag = UIComponents.label("● " + (online ? "Online AI" : "Offline"),
+        String state = checkingKey ? "Checking…" : (online ? "Online AI" : "Offline");
+        JLabel tag = UIComponents.label("● " + state,
                 ThemeManager.SMALL, online ? ThemeManager.SUCCESS : ThemeManager.MUTED);
-        tag.setToolTipText(online ? "Mr. Wise is using Google Gemini"
-                : "Mr. Wise is using offline advice. Connect AI to use Google Gemini.");
+        String reason = advisor.getLastErrorMessage();
+        tag.setToolTipText(checkingKey ? "Checking your saved Gemini key"
+                : online ? "Mr. Wise is using Google Gemini"
+                : "Mr. Wise is using offline advice." + (reason.isEmpty() ? "" : " Reason: " + reason));
         row.add(tag);
         row.add(Box.createHorizontalStrut(8));
         JButton connect = UIComponents.button(advisor.hasOnlineKey() ? "Change key" : "Connect AI",
@@ -1154,7 +1179,9 @@ public class PurchaseAdvisorPage extends JPanel {
     private void showConnectDialog() {
         Window owner = SwingUtilities.getWindowAncestor(this);
         JDialog dialog = new JDialog(owner, "Connect AI", Dialog.ModalityType.APPLICATION_MODAL);
-        boolean connected = advisor.hasOnlineKey();
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);   // X really closes it
+        boolean connected = advisor.hasOnlineKey();     // a key is set (show Disconnect)
+        boolean online = advisor.isOnlineVerified();    // and it has worked
 
         JPanel root = UIComponents.panel(null);
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
@@ -1165,8 +1192,8 @@ public class PurchaseAdvisorPage extends JPanel {
         root.add(left(UIComponents.label("Connect AI", ThemeManager.HEADING, ThemeManager.TEXT)));
         gap(root, 2);
         root.add(left(UIComponents.label("<html>Current status: <span style='color:"
-                + hex(connected ? ThemeManager.SUCCESS : ThemeManager.MUTED) + "'>● "
-                + (connected ? "Online AI" : "Offline") + "</span> · Supports Google Gemini</html>",
+                + hex(online ? ThemeManager.SUCCESS : ThemeManager.MUTED) + "'>● "
+                + (online ? "Online AI" : "Offline") + "</span> · Supports Google Gemini</html>",
                 ThemeManager.SMALL, ThemeManager.MUTED)));
         gap(root, 12);
 
@@ -1344,7 +1371,9 @@ public class PurchaseAdvisorPage extends JPanel {
                     b.setEnabled(true);
                 }
                 if (error != null) {
-                    showResult(result, error + " Mr. Wise stays offline.", ThemeManager.DANGER_TEXT);
+                    showResult(result, error + (advisor.hasOnlineKey()
+                            ? " Your current key is still being used." : " Mr. Wise stays offline."),
+                            ThemeManager.DANGER_TEXT);
                     return;
                 }
                 if (!connect) {
@@ -1419,6 +1448,7 @@ public class PurchaseAdvisorPage extends JPanel {
         return component;
     }
 
+    // "Who answered" tag; hover to see the full reason
     private JLabel sourceTag(ChatMessage msg) {
         boolean online = msg.source.startsWith("Online");
         JLabel tag = UIComponents.label("\u25CF " + (online ? "Online AI" : "Offline"),

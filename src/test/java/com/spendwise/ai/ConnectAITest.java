@@ -59,7 +59,17 @@ public class ConnectAITest {
         service.connectOnline(new OnlineAIAdvisor("   "));
         check("Blank key does not count as online", !service.hasOnlineKey());
 
-        // 6. Testing without a key fails with a clear message (no internet needed)
+        // 6. A saved key is not "Online" until it has worked
+        AdvisorService saved = new AdvisorService(new OnlineAIAdvisor(key), new RuleBasedAdvisor());
+        check("Saved key starts unverified", saved.hasOnlineKey() && !saved.isOnlineVerified());
+        saved.connectOnline(new OnlineAIAdvisor(key));
+        check("Verified after a successful test", saved.isOnlineVerified());
+        saved.disconnectOnline();
+        check("Not verified after disconnect", !saved.isOnlineVerified());
+        AdvisorService noKey = new AdvisorService(new OnlineAIAdvisor(""), new RuleBasedAdvisor());
+        check("verifyOnline without a key is false", !noKey.verifyOnline());
+
+        // 7. Testing without a key fails with a clear message (no internet needed)
         try {
             new OnlineAIAdvisor("").testConnection();
             check("Empty key test should fail", false);
