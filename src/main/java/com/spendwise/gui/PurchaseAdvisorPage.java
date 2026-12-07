@@ -7,6 +7,7 @@ import com.spendwise.ai.OnlineAIAdvisor;
 import com.spendwise.ai.RuleBasedAdvisor;
 import com.spendwise.ai.SpendingSummary;
 import com.spendwise.budget.FinancialSettings;
+import com.spendwise.exception.AIServiceException;
 import com.spendwise.exception.InvalidAmountException;
 import com.spendwise.exception.InvalidPaymentPlanException;
 import com.spendwise.history.PurchaseHistoryManager;
@@ -25,7 +26,9 @@ import com.spendwise.storage.FileManager;
 import com.spendwise.survival.SurvivalPredictor;
 import com.spendwise.transaction.TransactionManager;
 import java.awt.*;
+import java.awt.datatransfer.DataFlavor;
 import java.io.IOException;
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -47,6 +50,7 @@ public class PurchaseAdvisorPage extends JPanel {
     private static final int WISHLIST_WIDTH = 320;
     private static final int MAX_BUBBLE_WIDTH = 760;   // Mr. Wise bubbles stop growing here
     private static final String PLACEHOLDER = "Ask about a price, your spending or your wishlist";
+    private static final String KEY_PAGE = "https://aistudio.google.com/app/apikey";
     private static final String CHAT_NOTE = "Chats aren't kept after you close SpendWise. "
             + "Tap \"Save to history\" to keep a result.";
     // One example for each kind of question (short label, full question it sends)
@@ -216,6 +220,7 @@ public class PurchaseAdvisorPage extends JPanel {
         header.add(titles, BorderLayout.CENTER);
 
         JPanel buttons = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
+        buttons.add(connectionStatus());
         JButton clear = UIComponents.button("New chat", ThemeManager.companionBackground(),
                 ThemeManager.TEXT);
         clear.setEnabled(!busy);
@@ -579,7 +584,7 @@ public class PurchaseAdvisorPage extends JPanel {
             // Same progress style as the Reports page: label left, amount right, blue bar
             double percent = Math.min(100, safe / item.getPrice() * 100);
             JPanel progressRow = UIComponents.panel(new BorderLayout(8, 0));
-            progressRow.add(UIComponents.label(status.equals("Buy now") ? "Ready to buy" : "Availablenow",
+            progressRow.add(UIComponents.label(status.equals("Buy now") ? "Ready to buy" : "Available now",
                     ThemeManager.SMALL, ThemeManager.MUTED), BorderLayout.WEST);
             progressRow.add(UIComponents.label(moneyShort(Math.min(safe, item.getPrice())) + " of "
                     + moneyShort(item.getPrice()) + "  \u00B7  " + Math.round(percent) + "%",
@@ -1124,6 +1129,296 @@ public class PurchaseAdvisorPage extends JPanel {
     }
 
     // "Who answered" tag; hover to see the full reason
+    // Header: "● Online AI · Change key" or "● Offline · Connect AI"
+    private JPanel connectionStatus() {
+        boolean online = advisor.hasOnlineKey() && advisor.getLastErrorMessage().isEmpty();
+        JPanel row = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        JLabel tag = UIComponents.label("● " + (online ? "Online AI" : "Offline"),
+                ThemeManager.SMALL, online ? ThemeManager.SUCCESS : ThemeManager.MUTED);
+        tag.setToolTipText(online ? "Mr. Wise is using Google Gemini"
+                : "Mr. Wise is using offline advice. Connect AI to use Google Gemini.");
+        row.add(tag);
+        row.add(Box.createHorizontalStrut(8));
+        JButton connect = UIComponents.button(advisor.hasOnlineKey() ? "Change key" : "Connect AI",
+                ThemeManager.companionBackground(), ThemeManager.TEXT);
+        connect.setToolTipText(online ? "Change or remove your Gemini API key"
+                : "Add a Google Gemini API key to use online AI");
+        connect.setEnabled(!busy);
+        connect.addActionListener(e -> showConnectDialog());
+        row.add(connect);
+        return row;
+    }
+
+    // ================= Connect AI window =================
+
+    private void showConnectDialog() {
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog dialog = new JDialog(owner, "Connect AI", Dialog.ModalityType.APPLICATION_MODAL);
+        boolean connected = advisor.hasOnlineKey();
+
+        JPanel root = UIComponents.panel(null);
+        root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
+        root.setOpaque(true);
+        root.setBackground(ThemeManager.CARD);
+        root.setBorder(new EmptyBorder(18, 20, 16, 20));
+
+        root.add(left(UIComponents.label("Connect AI", ThemeManager.HEADING, ThemeManager.TEXT)));
+        gap(root, 2);
+        root.add(left(UIComponents.label("<html>Current status: <span style='color:"
+                + hex(connected ? ThemeManager.SUCCESS : ThemeManager.MUTED) + "'>● "
+                + (connected ? "Online AI" : "Offline") + "</span> · Supports Google Gemini</html>",
+                ThemeManager.SMALL, ThemeManager.MUTED)));
+        gap(root, 12);
+
+        // Step-by-step guide (from Google AI Studio's own steps)
+        JPanel guide = roundedPanel(null, ThemeManager.BACKGROUND, null, 0);
+        guide.setLayout(new BoxLayout(guide, BoxLayout.Y_AXIS));
+        guide.setBorder(new EmptyBorder(10, 12, 10, 12));
+        guide.add(left(UIComponents.label("How to get a key (about 1 minute)",
+                ThemeManager.SMALL.deriveFont(Font.BOLD), ThemeManager.TEXT)));
+        gap(guide, 4);
+        guide.add(left(dialogText("1. Open Google AI Studio and sign in with your Google account "
+                + "(accept the terms if asked).\n"
+                + "2. Click \"Get API key\", then \"Create API key\".\n"
+                + "3. Choose an existing project or create a new one, then click \"Create key\".\n"
+                + "4. Copy the whole key and paste it below.",
+                ThemeManager.TEXT)));
+        gap(guide, 6);
+        JButton open = smallButton("Open Google AI Studio ↗", false);
+        open.addActionListener(e -> openKeyPage(dialog));
+        guide.add(left(open));
+        gap(guide, 6);
+        guide.add(left(dialogText("Free tier available, subject to Google's eligibility and usage "
+                + "limits. On the free tier, Google may use what you send to improve its products.",
+                ThemeManager.MUTED)));
+        root.add(left(guide));
+        gap(root, 12);
+
+        // Key box with Paste and Show
+        root.add(left(UIComponents.label("API key", ThemeManager.SMALL.deriveFont(Font.BOLD),
+                ThemeManager.TEXT)));
+        gap(root, 4);
+        JPasswordField keyField = new JPasswordField(24);
+        keyField.setFont(ThemeManager.BODY);
+        keyField.setForeground(ThemeManager.TEXT);
+        keyField.setCaretColor(ThemeManager.TEXT);
+        keyField.setBackground(ThemeManager.BACKGROUND);
+        keyField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(ThemeManager.BORDER),
+                new EmptyBorder(7, 9, 7, 9)));
+        char hiddenChar = keyField.getEchoChar();
+        JButton paste = smallButton("Paste", false);
+        JButton show = smallButton("Show", false);
+        JPanel keyRow = UIComponents.panel(new BorderLayout(6, 0));
+        keyRow.add(keyField, BorderLayout.CENTER);
+        JPanel keyButtons = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        keyButtons.add(paste);
+        keyButtons.add(show);
+        keyRow.add(keyButtons, BorderLayout.EAST);
+        root.add(left(keyRow));
+        gap(root, 6);
+
+        JTextArea result = dialogText(" ", ThemeManager.MUTED);
+        root.add(left(result));
+        gap(root, 6);
+
+        JCheckBox remember = new JCheckBox("Remember on this device");
+        remember.setSelected(!connected || OnlineAIAdvisor.hasSavedKey());
+        remember.setFont(ThemeManager.SMALL);
+        remember.setForeground(ThemeManager.TEXT);
+        remember.setOpaque(false);
+        remember.setToolTipText("Ticked: saved in config.txt on this computer. "
+                + "Unticked: used until you close SpendWise.");
+        root.add(left(remember));
+        gap(root, 4);
+        root.add(left(dialogText("Your questions and money totals are sent to Google Gemini. "
+                + "All calculations stay in SpendWise.", ThemeManager.MUTED)));
+        gap(root, 14);
+
+        // Buttons
+        JButton disconnect = smallButton("Disconnect", false);
+        JButton cancel = smallButton("Cancel", false);
+        JButton test = smallButton("Test", false);
+        JButton save = smallButton("Save and connect", true);
+        JPanel actions = UIComponents.panel(new BorderLayout());
+        JPanel rightButtons = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        rightButtons.add(cancel);
+        rightButtons.add(test);
+        rightButtons.add(save);
+        if (connected) {
+            JPanel leftButtons = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            leftButtons.add(disconnect);
+            actions.add(leftButtons, BorderLayout.WEST);
+        }
+        actions.add(rightButtons, BorderLayout.EAST);
+        root.add(left(actions));
+
+        paste.addActionListener(e -> {
+            try {
+                Object text = Toolkit.getDefaultToolkit().getSystemClipboard()
+                        .getData(DataFlavor.stringFlavor);
+                keyField.setText(OnlineAIAdvisor.cleanKey(String.valueOf(text)));
+                showResult(result, " ", ThemeManager.MUTED);
+            } catch (Exception ex) {
+                showResult(result, "Nothing to paste. Copy the key first.", ThemeManager.DANGER_TEXT);
+            }
+        });
+        show.addActionListener(e -> {
+            boolean hidden = keyField.getEchoChar() != 0;
+            keyField.setEchoChar(hidden ? (char) 0 : hiddenChar);
+            show.setText(hidden ? "Hide" : "Show");
+        });
+        cancel.addActionListener(e -> dialog.dispose());
+        disconnect.addActionListener(e -> {
+            advisor.disconnectOnline();
+            String note = "Disconnected. I'll give offline advice from now on.";
+            try {
+                OnlineAIAdvisor.removeSavedKey();
+            } catch (IOException ex) {
+                note += " (The key could not be removed from config.txt: " + ex.getMessage() + ")";
+            }
+            dialog.dispose();
+            addMessage(ChatMessage.fromWise("happy", note));
+            refresh();
+        });
+
+        JButton[] all = {paste, show, test, save, disconnect};
+        test.addActionListener(e -> runKeyTest(dialog, keyField, result, all, test, false, remember));
+        save.addActionListener(e -> runKeyTest(dialog, keyField, result, all, save, true, remember));
+
+        dialog.setContentPane(root);
+        dialog.pack();
+        dialog.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent e) {
+                dialog.pack();          // wrapped text knows its width now, so fit it fully
+            }
+        });
+        dialog.setResizable(false);
+        dialog.setLocationRelativeTo(owner);
+        dialog.setVisible(true);
+    }
+
+    // Test the key in the background ("Connecting..."); if connect = true, switch on success
+    private void runKeyTest(JDialog dialog, JPasswordField keyField, JTextArea result, JButton[] all,
+                            JButton pressed, boolean connect, JCheckBox remember) {
+        String key = OnlineAIAdvisor.cleanKey(new String(keyField.getPassword()));
+        String problem = OnlineAIAdvisor.checkKeyFormat(key);
+        if (problem != null) {
+            showResult(result, problem, ThemeManager.DANGER_TEXT);
+            return;
+        }
+
+        String label = pressed.getText();
+        for (JButton b : all) {
+            b.setEnabled(false);
+        }
+        pressed.setText("Connecting…");
+        showResult(result, "Checking the key with Google Gemini…", ThemeManager.MUTED);
+        OnlineAIAdvisor online = new OnlineAIAdvisor(key);
+
+        new SwingWorker<String, Void>() {
+            @Override
+            protected String doInBackground() {
+                try {
+                    online.testConnection();
+                    return null;                        // null = it worked
+                } catch (AIServiceException ex) {
+                    return friendlyKeyError(ex.getMessage());
+                }
+            }
+
+            @Override
+            protected void done() {
+                String error;
+                try {
+                    error = get();
+                } catch (Exception ex) {
+                    error = "Something went wrong. Please try again.";
+                }
+                if (!dialog.isDisplayable()) {
+                    return;                             // window was closed while testing
+                }
+                pressed.setText(label);
+                for (JButton b : all) {
+                    b.setEnabled(true);
+                }
+                if (error != null) {
+                    showResult(result, error + " Mr. Wise stays offline.", ThemeManager.DANGER_TEXT);
+                    return;
+                }
+                if (!connect) {
+                    showResult(result, "✓ This key works. Click \"Save and connect\" to use it.",
+                            ThemeManager.SUCCESS);
+                    return;
+                }
+                advisor.connectOnline(online);
+                String note = "Connected! I'm now using Google Gemini to explain my answers.";
+                try {
+                    if (remember.isSelected()) {
+                        OnlineAIAdvisor.saveKey(key);
+                    } else {
+                        OnlineAIAdvisor.removeSavedKey();   // keep it for this session only
+                        note += " The key is only kept until you close SpendWise.";
+                    }
+                } catch (IOException ex) {
+                    note += " (The key could not be saved to config.txt, so it is only kept "
+                            + "until you close SpendWise.)";
+                }
+                dialog.dispose();
+                addMessage(ChatMessage.fromWise("happy", note));
+                refresh();
+            }
+        }.execute();
+    }
+
+    // Turn the technical error into plain words
+    static String friendlyKeyError(String message) {
+        String text = message == null ? "" : message;
+        if (text.contains("HTTP 400") || text.contains("HTTP 401") || text.contains("HTTP 403")) {
+            return "This key doesn't work. Check that you copied all of it.";
+        } else if (text.contains("HTTP 429")) {
+            return "This key has reached its free limit. Try again later.";
+        } else if (text.contains("HTTP 404")) {
+            return "The Gemini model in config.txt was not found.";
+        } else if (text.startsWith("Gemini is busy")) {
+            return "Google Gemini is busy right now. Try again in a minute.";
+        } else if (text.startsWith("Cannot connect")) {
+            return "Couldn't reach Google Gemini. Check your internet connection.";
+        }
+        return "Couldn't connect to Google Gemini.";
+    }
+
+    private void openKeyPage(Component parent) {
+        try {
+            Desktop.getDesktop().browse(new URI(KEY_PAGE));
+        } catch (Exception | Error ex) {
+            JOptionPane.showMessageDialog(parent, "Open this page in your browser:\n" + KEY_PAGE,
+                    "Google AI Studio", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private void showResult(JTextArea area, String text, Color color) {
+        area.setText(text.isBlank() ? " " : text);
+        area.setForeground(color);
+        Window window = SwingUtilities.getWindowAncestor(area);
+        if (window != null) {
+            window.pack();              // grow if the message needs two lines
+            window.pack();
+        }
+    }
+
+    private JTextArea dialogText(String value, Color color) {
+        JTextArea text = message(value, color, ThemeManager.SMALL);
+        text.setColumns(36);
+        return text;
+    }
+
+    private static <T extends JComponent> T left(T component) {
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return component;
+    }
+
     private JLabel sourceTag(ChatMessage msg) {
         boolean online = msg.source.startsWith("Online");
         JLabel tag = UIComponents.label("\u25CF " + (online ? "Online AI" : "Offline"),

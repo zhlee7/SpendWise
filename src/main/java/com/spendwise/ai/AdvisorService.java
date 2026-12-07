@@ -9,7 +9,8 @@ import com.spendwise.purchase.PurchaseAnalysis;
  */
 public class AdvisorService {
 
-    private final AIAdvisor primaryAdvisor;   // can be null (offline only)
+    // volatile: the GUI can switch keys while an answer is being prepared
+    private volatile AIAdvisor primaryAdvisor;   // can be null (offline only)
     private final AIAdvisor backupAdvisor;
     private String lastAdvisorUsed = "";
     private String lastErrorMessage = "";
@@ -20,11 +21,30 @@ public class AdvisorService {
         this.backupAdvisor = backupAdvisor;
     }
 
+    // Use a new online advisor (after its key passed the connection test)
+    public void connectOnline(OnlineAIAdvisor online) {
+        primaryAdvisor = online;
+        lastErrorMessage = "";
+    }
+
+    // Stop using the online AI; every answer comes from the offline advisor
+    public void disconnectOnline() {
+        primaryAdvisor = null;
+        lastErrorMessage = "No API key. Use \"Connect AI\" to add one.";
+    }
+
+    // True when an online advisor with an API key is set
+    public boolean hasOnlineKey() {
+        AIAdvisor primary = primaryAdvisor;
+        return primary instanceof OnlineAIAdvisor && ((OnlineAIAdvisor) primary).hasKey();
+    }
+
     public String getPurchaseAdvice(PurchaseAnalysis analysis) {
-        if (primaryAdvisor != null) {
+        AIAdvisor primary = primaryAdvisor;
+        if (primary != null) {
             try {
-                String advice = primaryAdvisor.getPurchaseAdvice(analysis);
-                lastAdvisorUsed = primaryAdvisor.getName();
+                String advice = primary.getPurchaseAdvice(analysis);
+                lastAdvisorUsed = primary.getName();
                 lastErrorMessage = "";
                 return advice;
             } catch (AIServiceException e) {
@@ -35,10 +55,11 @@ public class AdvisorService {
     }
 
     public String getSpendingAdvice(SpendingSummary summary) {
-        if (primaryAdvisor != null) {
+        AIAdvisor primary = primaryAdvisor;
+        if (primary != null) {
             try {
-                String advice = primaryAdvisor.getSpendingAdvice(summary);
-                lastAdvisorUsed = primaryAdvisor.getName();
+                String advice = primary.getSpendingAdvice(summary);
+                lastAdvisorUsed = primary.getName();
                 lastErrorMessage = "";
                 return advice;
             } catch (AIServiceException e) {
@@ -49,10 +70,11 @@ public class AdvisorService {
     }
 
     public String answerQuestion(String question, SpendingSummary summary) {
-        if (primaryAdvisor != null) {
+        AIAdvisor primary = primaryAdvisor;
+        if (primary != null) {
             try {
-                String answer = primaryAdvisor.answerQuestion(question, summary);
-                lastAdvisorUsed = primaryAdvisor.getName();
+                String answer = primary.answerQuestion(question, summary);
+                lastAdvisorUsed = primary.getName();
                 lastErrorMessage = "";
                 return answer;
             } catch (AIServiceException e) {

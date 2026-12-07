@@ -1,0 +1,7 @@
+# Copy this file, rename the copy to config.txt and put your own key below.
+# You can also add the key inside SpendWise: Purchase Advisor > Connect AI.
+# Get a key at https://aistudio.google.com/app/apikey
+# Never upload config.txt (it is already in .gitignore).
+GEMINI_API_KEY=your_key_here
+# Optional: choose another Gemini model
+# GEMINI_MODEL=gemini-3.1-flash-lite

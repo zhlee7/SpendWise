@@ -5,6 +5,7 @@ import com.spendwise.purchase.PurchaseAnalysis;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -21,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 public class OnlineAIAdvisor extends AIAdvisor {
 
     private static final String CONFIG_FILE = "config.txt";
+    private static final String KEY_NAME = "GEMINI_API_KEY";
+    private static final int MAX_CONFIG_LINES = 50;
     private static final String DEFAULT_MODEL = "gemini-3.1-flash-lite";
     private static final String API_URL =
             "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -31,9 +34,101 @@ public class OnlineAIAdvisor extends AIAdvisor {
 
     // Constructor: reads the API key from config.txt
     public OnlineAIAdvisor() {
-        this.apiKey = readConfig("GEMINI_API_KEY");
+        this.apiKey = readConfig(KEY_NAME);
         String savedModel = readConfig("GEMINI_MODEL");
         this.model = (savedModel == null) ? DEFAULT_MODEL : savedModel;
+    }
+
+    // Constructor: uses a key typed in the "Connect AI" window
+    public OnlineAIAdvisor(String apiKey) {
+        this.apiKey = cleanKey(apiKey);
+        String savedModel = readConfig("GEMINI_MODEL");
+        this.model = (savedModel == null) ? DEFAULT_MODEL : savedModel;
+    }
+
+    public boolean hasKey() {
+        return apiKey != null && !apiKey.isEmpty();
+    }
+
+    // Send a tiny request to check that the key works (throws with the reason if not)
+    public void testConnection() throws AIServiceException {
+        askGemini("Reply with the single word OK.", 20);
+    }
+
+    // Remove spaces and line breaks that often come along when copying a key
+    public static String cleanKey(String key) {
+        if (key == null) {
+            return "";
+        }
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (!Character.isWhitespace(c)) {
+                result.append(c);
+            }
+        }
+        return result.toString();
+    }
+
+    // Quick check before testing online: null if the key could be a Gemini key,
+    // otherwise the reason it can't be. Google decides if the key really works.
+    public static String checkKeyFormat(String key) {
+        String cleaned = cleanKey(key);
+        if (cleaned.isEmpty()) {
+            return "Paste your API key first.";
+        }
+        if (cleaned.startsWith("sk-")) {
+            return "This looks like an OpenAI or Claude key. Mr. Wise only works with Google Gemini keys.";
+        }
+        if (cleaned.length() < 20) {
+            return "This key looks too short. Check that you copied all of it.";
+        }
+        return null;
+    }
+
+    // True if config.txt already has a saved key
+    public static boolean hasSavedKey() {
+        String saved = readConfig(KEY_NAME);
+        return saved != null && !saved.isEmpty();
+    }
+
+    // Save the key in config.txt (other lines such as GEMINI_MODEL are kept)
+    public static void saveKey(String key) throws IOException {
+        writeKey(new File(CONFIG_FILE), cleanKey(key));
+    }
+
+    // Delete the key line from config.txt (other lines are kept)
+    public static void removeSavedKey() throws IOException {
+        writeKey(new File(CONFIG_FILE), null);
+    }
+
+    // Rewrite the config file: keep every other line, replace or drop the key line
+    static void writeKey(File file, String key) throws IOException {
+        String[] lines = new String[MAX_CONFIG_LINES];
+        int count = 0;
+
+        if (file.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                String line;
+                while ((line = reader.readLine()) != null && count < MAX_CONFIG_LINES) {
+                    if (!line.trim().startsWith(KEY_NAME + "=")) {
+                        lines[count] = line;
+                        count++;
+                    }
+                }
+            }
+        } else if (key == null) {
+            return;                               // nothing to remove
+        }
+
+        try (FileWriter writer = new FileWriter(file)) {
+            if (key != null) {
+                writer.write(KEY_NAME + "=" + key + System.lineSeparator());
+            }
+            for (int i = 0; i < count; i++) {
+                writer.write(lines[i] + System.lineSeparator());
+            }
+        }
     }
 
     @Override
@@ -122,7 +217,7 @@ public class OnlineAIAdvisor extends AIAdvisor {
     private String sendRequest(String prompt, int maxLength) throws AIServiceException {
 
         if (apiKey == null || apiKey.isEmpty()) {
-            throw new AIServiceException("API key not found in " + CONFIG_FILE + ".");
+            throw new AIServiceException("No API key yet. Use \"Connect AI\" in Mr. Wise to add one.");
         }
 
         String body = "{\"contents\":[{\"parts\":[{\"text\":\""
@@ -270,8 +365,11 @@ public class OnlineAIAdvisor extends AIAdvisor {
 
     // Read a value such as GEMINI_API_KEY=abc from config.txt (null if missing)
     private static String readConfig(String name) {
+        return readConfig(new File(CONFIG_FILE), name);
+    }
 
-        File file = new File(CONFIG_FILE);
+    static String readConfig(File file, String name) {
+
         if (!file.exists()) {
             return null;
         }
