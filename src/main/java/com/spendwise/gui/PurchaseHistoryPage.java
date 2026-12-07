@@ -14,6 +14,9 @@ import javax.swing.table.TableRowSorter;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+/**
+ * @author eeling
+ */
 public class PurchaseHistoryPage extends JPanel {
 
     private final PurchaseHistoryManager history;

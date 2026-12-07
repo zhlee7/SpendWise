@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- */
-
 package com.spendwise;
 
 import com.spendwise.exception.InvalidBudgetException;
@@ -74,6 +70,32 @@ public class SpendWise {
         }
     }
 
+    // First start with no data: offer example data so every page has something to show
+    private static void offerSampleData(AppContext context) {
+        if (!SampleData.isEmpty(context)) {
+            return;
+        }
+        int answer = JOptionPane.showConfirmDialog(null,
+                "Welcome to SpendWise! You don't have any data yet.\n"
+                + "Load sample data (2 months of transactions, budgets and a wishlist) to explore the app?\n"
+                + "You can delete these records later on the Transactions page.",
+                "Load sample data?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (answer != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            SampleData.load(context);
+            context.saveAll();
+        } catch (IOException e) {
+            showError(true, "Sample data was added but could not be saved: " + e.getMessage());
+        } catch (com.spendwise.exception.InvalidTransactionException
+                | InvalidBudgetException
+                | com.spendwise.exception.InvalidAmountException
+                | com.spendwise.exception.InvalidPaymentPlanException e) {
+            showError(true, "Unable to load sample data: " + e.getMessage());
+        }
+    }
+
     // Run the console using a single Scanner and shared context.
     private static void runConsole(AppContext context) {
 
@@ -95,6 +117,7 @@ public class SpendWise {
         SwingUtilities.invokeLater(() -> {
             try {
                 ThemeManager.setDarkMode(false);
+                offerSampleData(context);
                 MainFrame frame = new MainFrame(context);
 
                 frame.addWindowListener(new WindowAdapter() {

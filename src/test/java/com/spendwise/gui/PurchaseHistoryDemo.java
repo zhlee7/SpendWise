@@ -6,6 +6,9 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import javax.swing.*;
 
+/**
+ * @author eeling
+ */
 public class PurchaseHistoryDemo {
 
     private final PurchaseHistoryManager history =

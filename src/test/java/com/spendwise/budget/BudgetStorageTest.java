@@ -1,8 +1,5 @@
-package com.spendwise.test;
+package com.spendwise.budget;
 
-import com.spendwise.budget.Budget;
-import com.spendwise.budget.BudgetManager;
-import com.spendwise.budget.FinancialSettings;
 import com.spendwise.transaction.TransactionManager;
 import com.spendwise.storage.FileManager;
 
@@ -11,10 +8,20 @@ import com.spendwise.exception.InvalidBudgetException;
 
 import java.time.YearMonth;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
+/**
+ * @author 24231510-sketch
+ */
 public class BudgetStorageTest {
 
     public static void main(String[] args) {
+
+        // This test writes data/budgets.txt and data/settings.txt, so protect real data
+        if (args.length != 1 || !args[0].equals("--isolated-test") || Files.exists(Path.of("data"))) {
+            throw new IllegalStateException("Run this test in a fresh isolated directory.");
+        }
 
         TransactionManager transactions =new TransactionManager();
 

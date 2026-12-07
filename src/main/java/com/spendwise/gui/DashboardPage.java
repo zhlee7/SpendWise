@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.spendwise.gui;
 
 import com.spendwise.budget.*;
@@ -62,7 +58,8 @@ public class DashboardPage extends JPanel {
         removeAll();
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(16, 20, 18, 20));
-        content.add(UIComponents.caption("SPENDWISE  /  " + YearMonth.now()));
+        content.add(UIComponents.caption("SPENDWISE  /  OVERVIEW  \u00B7  "
+                + YearMonth.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
         content.add(Box.createVerticalStrut(4));
         content.add(UIComponents.label("Your money, in focus.", ThemeManager.TITLE, ThemeManager.TEXT));
         content.add(UIComponents.caption("Don't just track your money. See how far it can take you."));
@@ -145,10 +142,10 @@ public class DashboardPage extends JPanel {
         balance.add(Box.createVerticalStrut(12));
         JPanel flow = UIComponents.panel(new GridLayout(1, 2, 12, 0));
         JPanel income = vertical();
-        income.add(white("TOTAL INCOME", ThemeManager.SMALL.deriveFont(10f)));
+        income.add(white("ALL-TIME INCOME", ThemeManager.SMALL.deriveFont(10f)));
         income.add(white(money(transactions.getTotalIncome()), ThemeManager.HEADING));
         JPanel expenses = vertical();
-        expenses.add(white("TOTAL EXPENSES", ThemeManager.SMALL.deriveFont(10f)));
+        expenses.add(white("ALL-TIME EXPENSES", ThemeManager.SMALL.deriveFont(10f)));
         expenses.add(white(money(transactions.getTotalExpenses()), ThemeManager.HEADING));
         flow.add(income);
         flow.add(expenses);
@@ -248,11 +245,19 @@ public class DashboardPage extends JPanel {
                 categories[i] = categories[largest];
                 categories[largest] = name;
             }
-            grouped = java.util.Arrays.copyOfRange(categories, 6, categories.length);
+            // Keep the six largest categories and group the rest (plain array copies)
+            grouped = new String[categories.length - 6];
+            for (int i = 6; i < categories.length; i++) grouped[i - 6] = categories[i];
             double remaining = 0;
             for (int i = 6; i < amounts.length; i++) remaining += amounts[i];
-            categories = java.util.Arrays.copyOf(categories, 7);
-            amounts = java.util.Arrays.copyOf(amounts, 7);
+            String[] topCategories = new String[7];
+            double[] topAmounts = new double[7];
+            for (int i = 0; i < 6; i++) {
+                topCategories[i] = categories[i];
+                topAmounts[i] = amounts[i];
+            }
+            categories = topCategories;
+            amounts = topAmounts;
             categories[6] = "Other categories";
             amounts[6] = remaining;
         }
@@ -333,7 +338,9 @@ public class DashboardPage extends JPanel {
                 }
             }
         }
-        JTable table = new JTable(java.util.Arrays.copyOf(rows, count), columns);
+        Object[][] tableRows = new Object[count][];
+        for (int i = 0; i < count; i++) tableRows[i] = rows[i];
+        JTable table = new JTable(tableRows, columns);
         table.setDefaultEditor(Object.class, null);
         table.setFont(ThemeManager.SMALL);
         table.setRowHeight(27);

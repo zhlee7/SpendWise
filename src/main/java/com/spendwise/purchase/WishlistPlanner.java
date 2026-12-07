@@ -7,6 +7,7 @@ import java.time.LocalDate;
 /**
  * Works out when each wishlist item can be bought and which to buy first.
  * Each item is checked on its own against the current finances.
+ * @author irene
  */
 public class WishlistPlanner {
 

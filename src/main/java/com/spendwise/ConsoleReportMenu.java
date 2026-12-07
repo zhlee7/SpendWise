@@ -12,7 +12,10 @@ import com.spendwise.history.PurchaseRecord;
 import com.spendwise.report.ReportGenerator;
 import com.spendwise.storage.FileManager;
 
-/** Console presentation for reports and saved purchase analyses. */
+/**
+ * Console presentation for reports and saved purchase analyses.
+ * @author ziaho
+ */
 public class ConsoleReportMenu {
 
     private final AppContext context;

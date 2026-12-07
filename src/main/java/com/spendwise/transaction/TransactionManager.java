@@ -1,11 +1,8 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.spendwise.transaction;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import com.spendwise.exception.InvalidDateException;
 import com.spendwise.exception.InvalidTransactionException;
 
 /**
@@ -29,9 +26,12 @@ public class TransactionManager {
             throw new InvalidTransactionException("Amount must be greater than zero.");
         }
 
-        // Validate date
-        if (date == null || date.isAfter(LocalDate.now())) {
-            throw new InvalidTransactionException("Transaction date is invalid.");
+        // Validate date (InvalidDateException is a kind of InvalidTransactionException)
+        if (date == null) {
+            throw new InvalidDateException("Please enter a transaction date.");
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new InvalidDateException("Transaction date cannot be in the future.");
         }
 
         // Validate transaction type

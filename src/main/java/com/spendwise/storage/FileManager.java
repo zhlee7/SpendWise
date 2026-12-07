@@ -22,6 +22,9 @@ import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.nio.file.StandardCopyOption;
 
+/**
+ * @author eeling
+ */
 public class FileManager {
     
     //Add instance variables 

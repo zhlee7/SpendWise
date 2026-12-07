@@ -5,6 +5,7 @@ import com.spendwise.purchase.PurchaseAnalysis;
 
 /**
  * Abstract parent class for financial advisors.
+ * @author irene
  */
 public abstract class AIAdvisor {
 

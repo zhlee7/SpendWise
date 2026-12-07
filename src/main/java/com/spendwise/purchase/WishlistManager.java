@@ -8,6 +8,7 @@ import java.io.IOException;
 
 /**
  * Stores the user's wishlist in a plain array and saves it to a text file.
+ * @author irene
  */
 public class WishlistManager {
 

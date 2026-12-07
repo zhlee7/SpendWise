@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
  *   "Phone RM2400, or 12 x RM210?"               -> PURCHASE, price 2400, 12 months of 210
  *   "How is my spending this month?"             -> SPENDING
  *   "What should I buy first?"                   -> WISHLIST
+ * @author irene
  */
 public class ChatQuestion {
 

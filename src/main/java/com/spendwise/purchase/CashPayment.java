@@ -2,6 +2,7 @@ package com.spendwise.purchase;
 
 /**
  * Pay the full price immediately.
+ * @author irene
  */
 public class CashPayment extends PaymentOption {
 

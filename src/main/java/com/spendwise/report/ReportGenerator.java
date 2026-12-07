@@ -8,6 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
+/**
+ * @author eeling
+ */
 public class ReportGenerator {
     
     //Generate monthly financial report

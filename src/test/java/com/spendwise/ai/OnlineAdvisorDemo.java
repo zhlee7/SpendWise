@@ -11,6 +11,7 @@ import java.time.LocalDate;
 /**
  * Tests the real Gemini connection (needs config.txt and internet).
  * If Gemini fails, it automatically falls back to the offline advisor.
+ * @author irene
  */
 public class OnlineAdvisorDemo {
 

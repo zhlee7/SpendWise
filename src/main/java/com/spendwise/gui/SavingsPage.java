@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.spendwise.gui;
 
 import com.spendwise.budget.FinancialSettings;
@@ -48,7 +44,7 @@ public class SavingsPage extends JPanel {
         removeAll();
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(16, 20, 20, 20));
-        content.add(UIComponents.caption("SPENDWISE  /  " + YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
+        content.add(UIComponents.caption("SPENDWISE  /  SAVINGS  \u00B7  " + YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
         content.add(UIComponents.label("Give your money a purpose.", ThemeManager.TITLE, ThemeManager.TEXT));
         content.add(UIComponents.caption("Plan your monthly savings without touching your emergency reserve."));
         gap(content, 12);

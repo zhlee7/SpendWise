@@ -4,6 +4,7 @@ import com.spendwise.exception.InvalidPaymentPlanException;
 
 /**
  * Pay for the item in fixed monthly instalments.
+ * @author irene
  */
 public class InstallmentPlan extends PaymentOption {
 

@@ -8,6 +8,7 @@ import java.time.YearMonth;
 
 /**
  * A snapshot of the user's spending this month, used by the AI advisors.
+ * @author irene
  */
 public class SpendingSummary {
 

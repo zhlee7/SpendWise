@@ -16,6 +16,7 @@ import javax.swing.*;
  * Test window for Member D's "Ask Mr. Wise" page (sample data only).
  * The wishlist is saved to a temporary file, not data/wishlist.txt,
  * and purchase history is kept in memory only.
+ * @author irene
  */
 public class PurchaseAdvisorPageDemo {
 

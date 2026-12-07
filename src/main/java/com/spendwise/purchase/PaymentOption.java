@@ -2,6 +2,7 @@ package com.spendwise.purchase;
 
 /**
  * Abstract parent class for the different ways to pay for a purchase.
+ * @author irene
  */
 public abstract class PaymentOption {
 
