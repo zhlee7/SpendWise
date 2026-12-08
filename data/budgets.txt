@@ -1,0 +1,7 @@
+LAST_PREPARED_MONTH|2026-12
+Total|2026-12|900.0|0.0|false
+Food|2026-12|600.0|0.0|false
+Transport|2026-12|30.0|0.0|false
+Shopping|2026-12|40.0|0.0|false
+Entertainment|2026-12|60.0|0.0|false
+Others|2026-12|50.0|0.0|false

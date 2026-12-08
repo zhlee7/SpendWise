@@ -18,9 +18,10 @@ nbactions.xml
 config.txt
 .env
 
-# Personal financial data
-data/
-reports/
+# Backup financial data
+data_backup/
+
+# Generated reports and AI logs
 ai_log.txt
 
 # Operating system files

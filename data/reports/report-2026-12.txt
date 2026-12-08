@@ -1,0 +1,14 @@
+===== SPENDWISE MONTHLY REPORT =====
+Month: 2026-12
+
+Total Income: RM1200.00
+Total Expenses: RM244.40
+Net Cash Flow: RM955.60
+
+===== EXPENSES BY CATEGORY =====
+Food: RM158.50
+Transport: RM25.00
+Shopping: RM45.00
+Entertainment: RM15.90
+Others: RM0.00
+Status: Monthly Surplus

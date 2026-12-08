@@ -1,0 +1,4 @@
+EmergencyReserve|200.0
+SavingsGoal|150.0
+IncludeInAverage|false
+BudgetWarningPercentage|80.0
