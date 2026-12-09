@@ -598,15 +598,12 @@ public class DashboardPage extends JPanel {
         advice.setForeground(ThemeManager.TEXT);
         words.add(advice);
         words.setBorder(new EmptyBorder(6, 0, 0, 0));
-        if (ThemeManager.isDarkMode()) {
-            summary.add(words, BorderLayout.CENTER);
-        } else {
-            // A separate message box on the storybook page.
-            JPanel messageBox = UIComponents.card(new BorderLayout(), Color.decode("#FFFDFA"));
-            messageBox.setBorder(new EmptyBorder(5, 14, 5, 14));
-            messageBox.add(words, BorderLayout.CENTER);
-            summary.add(messageBox, BorderLayout.CENTER);
-        }
+        // A separate message box, the same in both themes.
+        JPanel messageBox = UIComponents.card(new BorderLayout(),
+                Color.decode(ThemeManager.isDarkMode() ? "#FDFCFF" : "#FFFDFA"));
+        messageBox.setBorder(new EmptyBorder(5, 14, 5, 14));
+        messageBox.add(words, BorderLayout.CENTER);
+        summary.add(messageBox, BorderLayout.CENTER);
         body.add(summary);
         JButton toggle = UIComponents.button(insightsExpanded ? "Hide insights" : "View insights");
         JPanel details = vertical();

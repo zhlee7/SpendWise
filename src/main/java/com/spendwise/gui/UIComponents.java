@@ -400,6 +400,16 @@ public class UIComponents {
         int width = image.getWidth(null);
         int height = image.getHeight(null);
         if (width <= 0 || height <= 0) return null;
+        // Same crop as the Looking Glass icons: these two images contain
+        // a sliver of an adjacent illustration on the left.
+        if (!path.contains("/navigation/") && width > 54
+                && (path.endsWith("/Transactions.png") || path.endsWith("/Budgets.png"))) {
+            BufferedImage copy = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = copy.createGraphics();
+            g.drawImage(image, 0, 0, null);
+            g.dispose();
+            image = copy.getSubimage(54, 0, width - 54, height);
+        }
         return scaledIcon(image, size);
     }
 

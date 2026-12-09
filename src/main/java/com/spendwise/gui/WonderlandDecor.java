@@ -234,8 +234,14 @@ public final class WonderlandDecor {
         JPanel p=UIComponents.panel(new BorderLayout(12,0));
         p.add(title,BorderLayout.CENTER);
         JPanel end = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-        if (!ThemeManager.isDarkMode() && title instanceof StoryTitle) {
-            end.add(icon("sprig-right", 90));
+        if (title instanceof StoryTitle) {
+            JLabel sprig = icon("sprig-right", 90);
+            if (ThemeManager.isDarkMode()) {
+                // Keep the same title spacing as Wonderland, without the sprig.
+                end.add(Box.createRigidArea(sprig.getPreferredSize()));
+            } else {
+                end.add(sprig);
+            }
         }
         end.add(icon(art, size));
         p.add(end, BorderLayout.EAST);
