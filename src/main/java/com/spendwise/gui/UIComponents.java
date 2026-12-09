@@ -14,6 +14,43 @@ import javax.swing.plaf.basic.BasicSliderUI;
  */
 public class UIComponents {
 
+    // Soft reflected light and fine-grain texture, painted behind the content.
+    private static final BufferedImage FROST = makeFrost();
+
+    private static BufferedImage makeFrost() {
+        BufferedImage tile = new BufferedImage(96, 96, BufferedImage.TYPE_INT_ARGB);
+        java.util.Random random = new java.util.Random(21);
+        for (int y = 0; y < tile.getHeight(); y++) {
+            for (int x = 0; x < tile.getWidth(); x++) {
+                int alpha = random.nextInt(13);
+                int rgb = random.nextBoolean() ? 0xFFFFFF : 0x68617D;
+                tile.setRGB(x, y, (alpha << 24) | rgb);
+            }
+        }
+        return tile;
+    }
+
+    public static void frostedSurface(Graphics2D g, int w, int h, boolean rim) {
+        if (!ThemeManager.isDarkMode() || w < 4 || h < 4) return;
+        Graphics2D p = (Graphics2D) g.create();
+        float radius = Math.max(w, h) * .70f;
+        p.setPaint(new RadialGradientPaint(w * .14f, h * .08f, radius,
+                new float[]{0f, 1f}, new Color[]{new Color(255,255,255,85), new Color(255,255,255,0)}));
+        p.fillRect(0,0,w,h);
+        p.setPaint(new RadialGradientPaint(w * .91f, h * .88f, radius,
+                new float[]{0f, 1f}, new Color[]{new Color(240,209,239,52), new Color(240,209,239,0)}));
+        p.fillRect(0,0,w,h);
+        p.setPaint(new TexturePaint(FROST, new Rectangle(0,0,96,96)));
+        p.fillRect(0,0,w,h);
+        if (rim) {
+            p.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            p.setColor(new Color(255,255,255,175));
+            p.setStroke(new BasicStroke(1.4f));
+            p.drawRoundRect(2,2,w-5,h-5,15,15);
+        }
+        p.dispose();
+    }
+
     public static JPanel panel(LayoutManager layout) {
         JPanel panel = new JPanel(layout);
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -31,6 +68,8 @@ public class UIComponents {
                 g2.setPaint(new GradientPaint(0, 0, ThemeManager.BACKGROUND,
                         Math.max(1, getWidth()), Math.max(1, getHeight()), ThemeManager.pageBottom()));
                 g2.fillRect(0, 0, getWidth(), getHeight());
+                WonderlandDecor.paper(g2, getWidth(), getHeight());
+                frostedSurface(g2, getWidth(), getHeight(), false);
                 g2.dispose();
             }
         };
@@ -43,6 +82,10 @@ public class UIComponents {
     }
 
     public static JPanel card(LayoutManager layout, Color color) {
+        return card(layout, color, .43f);
+    }
+
+    public static JPanel card(LayoutManager layout, Color color, float opacity) {
         JPanel panel = new JPanel(layout) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -50,20 +93,16 @@ public class UIComponents {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
-                if (!ThemeManager.isDarkMode() && getBackground().equals(ThemeManager.CARD)) {
-                    g2.setPaint(new GradientPaint(0, 0, getBackground(),
-                            0, Math.max(1, getHeight()), ThemeManager.cardBottom()));
-                } else {
-                    g2.setColor(getBackground());
-                }
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(),
-                        ThemeManager.RADIUS, ThemeManager.RADIUS);
-                if (getBackground().equals(ThemeManager.CARD)) {
-                    g2.setColor(ThemeManager.BORDER);
-                    g2.drawRoundRect(0, 0, getWidth()-1, getHeight()-1,
-                            ThemeManager.RADIUS, ThemeManager.RADIUS);
-                }
+                g2.setColor(getBackground());
+                if (!ThemeManager.isDarkMode()) g2.setComposite(AlphaComposite.SrcOver.derive(opacity));
+                g2.clip(new java.awt.geom.RoundRectangle2D.Double(1,1,getWidth()-2,getHeight()-2,16,16));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                frostedSurface(g2, getWidth(), getHeight(), true);
                 g2.dispose();
+            }
+            @Override protected void paintChildren(Graphics g) {
+                super.paintChildren(g);
+                WonderlandDecor.cardFrame(g,getWidth(),getHeight());
             }
         };
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -81,6 +120,29 @@ public class UIComponents {
         return label;
     }
 
+    /** Keep exact monetary values visible in narrow summary cards. */
+    public static JLabel fitNumber(String text, Font font, Color color) {
+        JLabel label = new JLabel(text) {
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g=(Graphics2D)graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                Insets in=getInsets();
+                int available=Math.max(1,getWidth()-in.left-in.right);
+                Font f=getFont();
+                int actual=g.getFontMetrics(f).stringWidth(getText());
+                if (actual>available) f=f.deriveFont(Math.max(10f,f.getSize2D()*available/actual));
+                g.setFont(f); g.setColor(getForeground());
+                FontMetrics fm=g.getFontMetrics();
+                g.drawString(getText(),in.left,(getHeight()-fm.getHeight())/2+fm.getAscent());
+                g.dispose();
+            }
+        };
+        label.setFont(font); label.setForeground(color); label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        label.setMinimumSize(new Dimension(45,label.getPreferredSize().height));
+        label.setToolTipText(text);
+        return label;
+    }
+
     public static JLabel heading(String text) {
         return label(text, ThemeManager.HEADING, ThemeManager.TEXT);
     }
@@ -90,7 +152,7 @@ public class UIComponents {
     }
 
     public static JButton button(String text) {
-        return button(text, ThemeManager.isDarkMode() ? ThemeManager.PRIMARY : Color.decode("#315D97"), Color.WHITE);
+        return button(text, ThemeManager.isDarkMode() ? ThemeManager.PRIMARY : Color.decode("#354E68"), Color.WHITE);
     }
 
     public static JButton button(String text, Color background, Color foreground) {
@@ -116,12 +178,6 @@ public class UIComponents {
                 boolean quiet = Boolean.FALSE.equals(getClientProperty("navigationSelected"))
                         && !getModel().isRollover() && !getModel().isPressed() && isEnabled();
                 if (quiet) {
-                    g2.setColor(ThemeManager.isDarkMode() ? new Color(125, 160, 202, 17)
-                            : new Color(255, 255, 255, 55));
-                    g2.fill(shape);
-                    g2.setColor(ThemeManager.isDarkMode() ? new Color(125, 160, 202, 35)
-                            : new Color(125, 160, 202, 65));
-                    g2.draw(shape);
                     if (hasFocus()) {
                         g2.setColor(ThemeManager.SECONDARY);
                         g2.drawRoundRect(2, 2, w - 5, h - 5, 10, 10);
@@ -130,20 +186,10 @@ public class UIComponents {
                     super.paintComponent(g);
                     return;
                 }
-                boolean pale = !ThemeManager.isDarkMode() && color.getRed() > 130;
-                g2.setPaint(new GradientPaint(0, 0, pale ? mix(color, Color.WHITE, 0.65) : mix(color, ThemeManager.ACCENT, 0.22),
-                        0, h, pale ? mix(color, ThemeManager.SECONDARY, 0.16) : color.darker()));
+                g2.setColor(color);
                 g2.fill(shape);
-                Graphics2D shine = (Graphics2D) g2.create();
-                shine.clip(shape);
-                shine.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 45),
-                        0, h / 2f, new Color(255, 255, 255, 0)));
-                shine.fillRect(0, 0, w, h / 2);
-                shine.dispose();
-                g2.setColor(new Color(193, 232, 255, 115));
+                g2.setColor(ThemeManager.BORDER);
                 g2.draw(shape);
-                g2.setColor(new Color(255, 255, 255, 100));
-                g2.drawLine(9, 2, w - 10, 2);
                 if (hasFocus()) {
                     g2.setColor(ThemeManager.SECONDARY);
                     g2.drawRoundRect(2, 2, getWidth() - 5, getHeight() - 5, 10, 10);
@@ -216,24 +262,18 @@ public class UIComponents {
                 if (w < 2 || h < 2) { g2.dispose(); return; }
                 java.awt.Shape track = new java.awt.geom.RoundRectangle2D.Double(
                         0.5, 0.5, w - 1, h - 1, h, h);
-                g2.setPaint(new GradientPaint(0, 0, ThemeManager.isDarkMode()
-                        ? c.getBackground().darker() : Color.decode("#C3DCEE"),
-                        0, h, ThemeManager.isDarkMode() ? c.getBackground() : Color.decode("#E4F2FC")));
+                g2.setColor(Color.decode(ThemeManager.isDarkMode() ? "#E9E1F6" : "#EDE5D5"));
+                if (!ThemeManager.isDarkMode()) g2.setComposite(AlphaComposite.SrcOver.derive(.42f));
                 g2.fill(track);
+                g2.setComposite(AlphaComposite.SrcOver);
+                int fill = (int) Math.round((w - 2) * bar.getPercentComplete());
+                if (fill > 0) {
+                    g2.setColor(c.getForeground());
+                    g2.fillRoundRect(1, 2, fill, Math.max(1, h - 4), 4, 4);
+
+                }
                 g2.setColor(ThemeManager.BORDER);
                 g2.draw(track);
-                int fill = (int) Math.round((w - 1) * bar.getPercentComplete());
-                if (fill > 0) {
-                    g2.clip(track);
-                    Color color = c.getForeground();
-                    g2.setPaint(new GradientPaint(0, 0, mix(color, Color.WHITE, 0.42),
-                            0, h, color.darker()));
-                    g2.fillRoundRect(0, 0, fill, h, Math.min(fill, h), h);
-                    if (fill > 10 && h > 5) {
-                        g2.setColor(new Color(255, 255, 255, 145));
-                        g2.drawLine(5, 2, fill - 5, 2);
-                    }
-                }
                 g2.dispose();
             }
         });
@@ -269,7 +309,7 @@ public class UIComponents {
                 g2.setColor(ThemeManager.BORDER);
                 g2.fillRoundRect(x, y, w, 8, 8, 8);
                 int fill = Math.max(0, Math.min(w, thumbRect.x + thumbRect.width / 2 - x));
-                g2.setPaint(new GradientPaint(x, y, ThemeManager.ACCENT, x, y+8, ThemeManager.SECONDARY));
+                g2.setPaint(new GradientPaint(x, y, Color.decode("#D4B879"), x, y+8, Color.decode("#A1834D")));
                 g2.fillRoundRect(x, y, fill, 8, 8, 8);
                 g2.dispose();
             }
@@ -277,12 +317,13 @@ public class UIComponents {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 int x = thumbRect.x, y = thumbRect.y, w = thumbRect.width-1, h = thumbRect.height-1;
-                g2.setPaint(new GradientPaint(x, y, Color.WHITE, x+w, y+h, ThemeManager.SECONDARY));
+                g2.setPaint(new GradientPaint(x, y, Color.decode("#FFF6D8"), x+w, y+h, Color.decode("#B59050")));
                 g2.fillOval(x, y, w, h);
-                g2.setColor(ThemeManager.SECONDARY);
+                g2.setColor(Color.decode("#795B30"));
                 g2.drawOval(x, y, w, h);
-                g2.setColor(Color.WHITE);
-                g2.drawArc(x+3, y+3, w-6, h-6, 45, 100);
+                g2.drawOval(x+3,y+3,w-6,h-6);
+                g2.drawLine(x+w/2,y+h/2,x+w/2,y+5);
+                g2.drawLine(x+w/2,y+h/2,x+w-5,y+h/2);
                 g2.dispose();
             }
         });
@@ -321,18 +362,21 @@ public class UIComponents {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
                 int w = getWidth(), h = getHeight();
-                g2.clip(new java.awt.geom.RoundRectangle2D.Double(0, 0, w, h, 26, 26));
-                g2.setPaint(new GradientPaint(0, 0,
-                        ThemeManager.isDarkMode() ? ThemeManager.SIDEBAR : Color.decode("#234D83"),
-                        Math.max(1,w), Math.max(1,h), ThemeManager.isDarkMode()
-                        ? ThemeManager.SECONDARY : Color.decode("#4275A8")));
-                g2.fillRect(0, 0, w, h);
-                g2.setColor(new Color(193, 232, 255, 21));
-                for (int i = 0; i < 9; i++) {
-                    g2.draw(new java.awt.geom.QuadCurve2D.Double(w * .3, h + i * 13,
-                            w * .62, -h + i * 23, w + 20, h * .4 + i * 15));
+                g2.clip(new java.awt.geom.RoundRectangle2D.Double(1,1,w-2,h-2,16,16));
+                if (ThemeManager.isDarkMode()) {
+                    g2.setPaint(new GradientPaint(0, 0, Color.decode("#B1A7D8"),
+                            Math.max(1,w), Math.max(1,h), Color.decode("#9CB6DE")));
+                } else {
+                    g2.setColor(Color.decode("#C8D9EB"));
+                    g2.setComposite(AlphaComposite.SrcOver.derive(.52f));
                 }
+                g2.fillRect(0, 0, w, h);
+                frostedSurface(g2, w, h, true);
                 g2.dispose();
+            }
+            @Override protected void paintChildren(Graphics g) {
+                super.paintChildren(g);
+                WonderlandDecor.cardFrame(g,getWidth(),getHeight());
             }
         };
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -356,6 +400,29 @@ public class UIComponents {
         int width = image.getWidth(null);
         int height = image.getHeight(null);
         if (width <= 0 || height <= 0) return null;
+        // Same crop as the Looking Glass icons: these two images contain
+        // a sliver of an adjacent illustration on the left.
+        if (!path.contains("/navigation/") && width > 54
+                && (path.endsWith("/Transactions.png") || path.endsWith("/Budgets.png"))) {
+            BufferedImage copy = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = copy.createGraphics();
+            g.drawImage(image, 0, 0, null);
+            g.dispose();
+            image = copy.getSubimage(54, 0, width - 54, height);
+        }
+        return scaledIcon(image, size);
+    }
+
+    static ImageIcon crystalIcon(String path, int size) {
+        java.net.URL resource = UIComponents.class.getResource(path);
+        if (resource == null || size <= 0) return null;
+        Image original = new ImageIcon(resource).getImage();
+        BufferedImage crystal = CrystalIcons.tint(original, path);
+        return scaledIcon(crystal, size);
+    }
+
+    private static ImageIcon scaledIcon(Image image, int size) {
+        int width = image.getWidth(null), height = image.getHeight(null);
         double scale = (double) size / Math.max(width, height);
         int w = Math.max(1, (int) Math.round(width * scale));
         int h = Math.max(1, (int) Math.round(height * scale));

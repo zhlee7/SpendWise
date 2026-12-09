@@ -40,16 +40,17 @@ public class FinancialSettingsPage extends JPanel {
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(18, 22, 20, 22));
         content.add(UIComponents.caption("SPENDWISE  /  SETTINGS"));
-        content.add(UIComponents.label("Make SpendWise yours.", ThemeManager.TITLE, ThemeManager.TEXT));
+        content.add(WonderlandDecor.illustratedHeading(new StoryTitle("Make SpendWise yours.", ThemeManager.TITLE.getSize2D()), "key", 42));
         content.add(UIComponents.caption("Choose the financial rules that guide your forecasts and alerts."));
         gap(content, 14);
         JPanel hero = UIComponents.oceanCard(new BorderLayout(12, 8));
+        hero.setBorder(new EmptyBorder(14, 24, 14, 24));
         JPanel intro = vertical();
-        intro.add(UIComponents.label("YOUR FINANCIAL SAFETY NET", ThemeManager.SMALL, Color.WHITE));
-        intro.add(UIComponents.label(money(settings.getEmergencyReserve()), ThemeManager.HERO_NUMBER, Color.WHITE));
-        intro.add(UIComponents.label("Protected emergency reserve", ThemeManager.BODY, Color.WHITE));
+        intro.add(UIComponents.label("YOUR FINANCIAL SAFETY NET", ThemeManager.SMALL, ThemeManager.heroText()));
+        intro.add(UIComponents.label(money(settings.getEmergencyReserve()), ThemeManager.HERO_NUMBER, ThemeManager.heroText()));
+        intro.add(UIComponents.label("Protected emergency reserve", ThemeManager.BODY, ThemeManager.heroText()));
         hero.add(intro, BorderLayout.CENTER);
-        hero.add(MascotManager.getMascot("save", 56), BorderLayout.EAST);
+        hero.add(MascotManager.getMascot("save", 112), BorderLayout.EAST);
         content.add(hero);
         gap(content, 12);
         JPanel row = UIComponents.panel(new GridLayout(1, 2, 12, 0));
@@ -85,11 +86,11 @@ public class FinancialSettingsPage extends JPanel {
         JPanel appearance = UIComponents.card(new BorderLayout(12, 6));
         JPanel a = vertical();
         a.add(UIComponents.heading("Appearance"));
-        a.add(UIComponents.caption(ThemeManager.isDarkMode() ? "Deep Ocean · Dark Mode" : "Ocean Frost · Light Mode"));
-        a.add(note("Use the same crystal theme across all SpendWise pages."));
+        a.add(UIComponents.caption(ThemeManager.isDarkMode() ? "Looking Glass · Crystal Dream" : "Wonderland · Storybook"));
+        a.add(note("Choose the storybook or frosted crystal theme."));
         appearance.add(a, BorderLayout.CENTER);
         if (onThemeChanged != null) {
-            JButton theme = UIComponents.button(ThemeManager.isDarkMode() ? "Switch to Light" : "Switch to Dark");
+            JButton theme = UIComponents.button(ThemeManager.isDarkMode() ? "Return to Wonderland" : "Enter Looking Glass");
             theme.addActionListener(e -> {
                 ThemeManager.setDarkMode(!ThemeManager.isDarkMode());
                 onThemeChanged.run();
@@ -104,7 +105,7 @@ public class FinancialSettingsPage extends JPanel {
         JPanel buttons = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         JButton save = UIComponents.button("Save settings");
         save.addActionListener(e -> saveSettings());
-        JButton reset = UIComponents.button("Discard changes");
+        JButton reset = UIComponents.button("Discard changes", ThemeManager.companionBackground(), ThemeManager.TEXT);
         reset.addActionListener(e -> refresh());
         buttons.add(save);
         buttons.add(reset);
@@ -115,6 +116,7 @@ public class FinancialSettingsPage extends JPanel {
         JPanel top = UIComponents.panel(new BorderLayout());
         top.add(content, BorderLayout.NORTH);
         scroll = new JScrollPane(top);
+        WonderlandDecor.styleScroll(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);

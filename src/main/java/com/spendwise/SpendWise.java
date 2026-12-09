@@ -70,19 +70,8 @@ public class SpendWise {
         }
     }
 
-    // First start with no data: offer example data so every page has something to show
-    private static void offerSampleData(AppContext context) {
-        if (!SampleData.isEmpty(context)) {
-            return;
-        }
-        int answer = JOptionPane.showConfirmDialog(null,
-                "Welcome to SpendWise! You don't have any data yet.\n"
-                + "Load sample data (2 months of transactions, budgets and a wishlist) to explore the app?\n"
-                + "You can delete these records later on the Transactions page.",
-                "Load sample data?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
-            return;
-        }
+    // "Explore with sample data" on the welcome screen: add example data so every page has something to show
+    private static void loadSampleData(AppContext context) {
         try {
             SampleData.load(context);
             context.saveAll();
@@ -117,7 +106,12 @@ public class SpendWise {
         SwingUtilities.invokeLater(() -> {
             try {
                 ThemeManager.setDarkMode(false);
-                offerSampleData(context);
+                // Welcome screen: first start offers sample data or a fresh start
+                boolean firstStart = SampleData.isEmpty(context);
+                if (com.spendwise.gui.WelcomeScreen.showWelcome(firstStart)
+                        == com.spendwise.gui.WelcomeScreen.Choice.SAMPLE_DATA) {
+                    loadSampleData(context);
+                }
                 MainFrame frame = new MainFrame(context);
 
                 frame.addWindowListener(new WindowAdapter() {

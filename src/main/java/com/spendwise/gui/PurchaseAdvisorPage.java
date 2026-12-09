@@ -55,8 +55,8 @@ public class PurchaseAdvisorPage extends JPanel {
             + "Tap \"Save to history\" to keep a result.";
     // One example for each kind of question (short label, full question it sends)
     private static final String[] SUGGESTION_LABELS = {
-        "Can I afford a RM1800 laptop?", "Phone: cash or instalment?", "How's my spending?",
-        "What should I buy first?"
+        "RM1,800 laptop?", "Cash or instalment?", "How's my spending?",
+        "Wishlist priorities"
     };
     private static final String[] SUGGESTIONS = {
         "Can I afford a laptop for RM1800?",
@@ -148,7 +148,7 @@ public class PurchaseAdvisorPage extends JPanel {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
                 int width = chatWidth();
-                if ((width < 620) != narrow || (width < 760) != twoRowChips
+                if ((width < 620) != narrow || (width < 930) != twoRowChips
                         || hasRoomForBoth() != sideBySide) {
                     refresh();
                 }
@@ -208,23 +208,22 @@ public class PurchaseAdvisorPage extends JPanel {
         sideBySide = hasRoomForBoth();
         boolean wishlistOnly = wishlistOpen && !sideBySide;
         narrow = chatWidth() < 620;
-        twoRowChips = chatWidth() < 760;
+        twoRowChips = chatWidth() < 930;
 
-        JPanel content = UIComponents.panel(new BorderLayout(0, 12));
+        JPanel content = AdvisorUI.panel(new BorderLayout(0, 12));
         content.setBorder(new EmptyBorder(16, 20, 20, 20));
 
-        JPanel header = UIComponents.panel(new BorderLayout(12, 0));
+        JPanel header = AdvisorUI.panel(new BorderLayout(12, 0));
         JPanel titles = vertical();
-        titles.add(UIComponents.caption("SPENDWISE  /  PURCHASE ADVISOR"));
-        titles.add(UIComponents.label("Ask Mr. Wise", ThemeManager.TITLE, ThemeManager.TEXT));
-        titles.add(UIComponents.caption(
-                "Check if you can afford something, review your spending and plan your wishlist."));
+        titles.add(AdvisorUI.caption("SPENDWISE  /  PURCHASE ADVISOR"));
+        titles.add(AdvisorUI.label("Ask Mr. Wise", AdvisorTheme.TITLE, AdvisorTheme.TEXT));
         header.add(titles, BorderLayout.CENTER);
+        header.add(AdvisorUI.caption("Check if you can afford something, review your spending and plan your wishlist."),BorderLayout.SOUTH);
 
-        JPanel buttons = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
+        JPanel buttons = AdvisorUI.panel(new FlowLayout(FlowLayout.RIGHT, 6, 12));
         buttons.add(connectionStatus());
-        JButton clear = UIComponents.button("New chat", ThemeManager.companionBackground(),
-                ThemeManager.TEXT);
+        JButton clear = AdvisorUI.button("New chat", AdvisorTheme.companionBackground(),
+                AdvisorTheme.TEXT);
         clear.setEnabled(!busy);
         clear.addActionListener(e -> clearChat());
         buttons.add(clear);
@@ -234,7 +233,7 @@ public class PurchaseAdvisorPage extends JPanel {
         } else if (wishlistOpen) {
             toggleText = "Hide wishlist";
         }
-        JButton toggle = UIComponents.button(toggleText);
+        JButton toggle = AdvisorUI.button(toggleText);
         toggle.addActionListener(e -> {
             wishlistOpen = !wishlistOpen;
             refresh();
@@ -243,7 +242,7 @@ public class PurchaseAdvisorPage extends JPanel {
         header.add(buttons, BorderLayout.EAST);
         content.add(header, BorderLayout.NORTH);
 
-        JPanel body = UIComponents.panel(new BorderLayout(12, 0));
+        JPanel body = AdvisorUI.panel(new BorderLayout(12, 0));
         if (wishlistOnly) {
             // Small window: the wishlist takes the whole area instead of squeezing the chat
             body.add(wishlistCard(), BorderLayout.CENTER);
@@ -255,7 +254,7 @@ public class PurchaseAdvisorPage extends JPanel {
         }
         content.add(body, BorderLayout.CENTER);
 
-        JPanel background = UIComponents.pageBackground(new BorderLayout());
+        JPanel background = AdvisorUI.pageBackground(new BorderLayout());
         background.add(content, BorderLayout.CENTER);
         add(background, BorderLayout.CENTER);
         revalidate();
@@ -278,10 +277,10 @@ public class PurchaseAdvisorPage extends JPanel {
     // ================= Chat =================
 
     private JPanel chatCard() {
-        JPanel card = UIComponents.card(new BorderLayout(0, 10));
+        JPanel card = AdvisorUI.card(new BorderLayout(0, 10));
 
         JPanel list = vertical();
-        list.add(centered(UIComponents.caption(chatStarted.equals(LocalDate.now())
+        list.add(centered(AdvisorUI.caption(chatStarted.equals(LocalDate.now())
                 ? "Today" : chatStarted.format(DATE))));
         gap(list, 8);
         for (int i = 0; i < messageCount; i++) {
@@ -296,13 +295,14 @@ public class PurchaseAdvisorPage extends JPanel {
         // Suggested questions (one row of small buttons) + text box
         JPanel composer = vertical();
         JPanel chips = twoRowChips
-                ? UIComponents.panel(new GridLayout(2, 2, 6, 6))
-                : UIComponents.panel(new GridLayout(1, SUGGESTIONS.length, 6, 0));
+                ? AdvisorUI.panel(new GridLayout(2, 2, 6, 6))
+                : AdvisorUI.panel(new GridLayout(1, SUGGESTIONS.length, 6, 0));
         for (int i = 0; i < SUGGESTIONS.length; i++) {
             String question = SUGGESTIONS[i];
-            JButton chip = smallButton(SUGGESTION_LABELS[i], false);
-            chip.setFont(ThemeManager.SMALL.deriveFont(13f));
-            chip.setBorder(new EmptyBorder(8, 10, 8, 10));   // a little bigger than list buttons
+            JButton chip = AdvisorUI.button(SUGGESTION_LABELS[i], AdvisorTheme.companionBackground(), AdvisorTheme.TEXT);
+            chip.setFont(AdvisorTheme.BODY.deriveFont(Font.BOLD, 13f));
+            chip.setIcon(AdvisorDecor.icon(new String[]{"Budgets", "Purchase Advisor", "Transactions", "Savings"}[i], 23).getIcon());
+            chip.setBorder(new EmptyBorder(12, 10, 12, 10));   // a little bigger than list buttons
             chip.setToolTipText(question);
             chip.setEnabled(!busy);
             chip.addActionListener(e -> ask(question));
@@ -311,15 +311,38 @@ public class PurchaseAdvisorPage extends JPanel {
         composer.add(chips);
         gap(composer, 8);
 
-        JPanel row = UIComponents.panel(new BorderLayout(8, 0));
+        JPanel row = AdvisorUI.panel(new BorderLayout(8, 0));
         input = placeholderInput(draft);
         input.addActionListener(e -> ask(input.getText()));
         row.add(input, BorderLayout.CENTER);
-        JButton send = UIComponents.button(busy ? "Thinking..." : "Send");
+        JButton send = AdvisorUI.button(busy ? "Thinking..." : "Send");
         send.setEnabled(!busy);
         send.addActionListener(e -> ask(input.getText()));
         row.add(send, BorderLayout.EAST);
         composer.add(row);
+        if (messageCount == 1 && !busy) {
+            card.remove(chatScroll);
+            JPanel welcome = vertical();
+            JPanel portrait = centered(AdvisorDecor.mascotScene("welcome", 152));
+            portrait.setMinimumSize(new Dimension(160,160));
+            portrait.setPreferredSize(new Dimension(160,160));
+            portrait.setMaximumSize(new Dimension(Integer.MAX_VALUE,160));
+            welcome.add(portrait);
+            gap(welcome, 12);
+            welcome.add(centered(AdvisorUI.label("What are you wishing for?", AdvisorTheme.TITLE, AdvisorTheme.TEXT)));
+            welcome.add(centered(AdvisorUI.caption("A little wisdom before your next purchase.")));
+            gap(welcome, 14);
+            welcome.add(centered(AdvisorUI.caption(CHAT_NOTE)));
+            // Welcome sits in the middle of the space above; the buttons and text box
+            // stay at the bottom, exactly where they are once the chat starts
+            JPanel middle = AdvisorUI.panel(new GridBagLayout());
+            GridBagConstraints c = new GridBagConstraints();
+            c.weightx = 1;
+            c.fill = GridBagConstraints.HORIZONTAL;
+            c.insets = new Insets(10, 0, 10, 0);
+            middle.add(welcome, c);
+            card.add(middle, BorderLayout.CENTER);
+        }
         card.add(composer, BorderLayout.SOUTH);
 
         if (!busy) {
@@ -329,8 +352,8 @@ public class PurchaseAdvisorPage extends JPanel {
     }
 
     private JPanel userBubble(ChatMessage msg) {
-        JPanel row = UIComponents.panel(new BorderLayout());
-        JPanel bubble = UIComponents.card(new BorderLayout(), ThemeManager.SECONDARY);
+        JPanel row = AdvisorUI.panel(new BorderLayout());
+        JPanel bubble = AdvisorUI.card(new BorderLayout(), AdvisorTheme.SECONDARY);
         bubble.setBorder(new EmptyBorder(8, 12, 8, 12));
         JTextArea text = new JTextArea(msg.text);
         styleText(text, Color.WHITE);
@@ -344,12 +367,12 @@ public class PurchaseAdvisorPage extends JPanel {
     }
 
     private JPanel wiseBubble(ChatMessage msg) {
-        JPanel row = UIComponents.panel(new BorderLayout(8, 0));
-        JPanel face = UIComponents.panel(new BorderLayout());
-        face.add(MascotManager.getMascot(msg.mascot, 44), BorderLayout.NORTH);
+        JPanel row = AdvisorUI.panel(new BorderLayout(8, 0));
+        JPanel face = AdvisorUI.panel(new BorderLayout());
+        face.add(MascotManager.getMascot(msg.mascot, 50), BorderLayout.NORTH);
         row.add(face, BorderLayout.WEST);
 
-        JPanel bubble = UIComponents.card(new BorderLayout(), ThemeManager.CARD);
+        JPanel bubble = AdvisorUI.card(new BorderLayout(), AdvisorTheme.CARD);
         bubble.setBorder(new EmptyBorder(10, 14, 10, 14));
         JPanel body = vertical();
 
@@ -358,29 +381,29 @@ public class PurchaseAdvisorPage extends JPanel {
             gap(body, 8);
         }
         if (msg.text != null) {
-            body.add(message(msg.text, msg.error ? ThemeManager.DANGER_TEXT : ThemeManager.TEXT));
+            body.add(message(msg.text, msg.error ? AdvisorTheme.DANGER_TEXT : AdvisorTheme.TEXT));
         }
         if (msg.note != null) {
             gap(body, 4);
-            body.add(message(msg.note, ThemeManager.MUTED, ThemeManager.SMALL));
+            body.add(message(msg.note, AdvisorTheme.MUTED, AdvisorTheme.SMALL));
         }
         if (msg.rows != null) {
             body.add(adviceTable(msg.rows));
         }
 
         // Footer: actions on the left, a small "who answered" tag on the right
-        JPanel footer = UIComponents.panel(new BorderLayout(8, 0));
+        JPanel footer = AdvisorUI.panel(new BorderLayout(8, 0));
         if (msg.question != null && !busy) {
-            JPanel actions = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            JPanel actions = AdvisorUI.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
             if (msg.addedToWishlist) {
-                actions.add(UIComponents.caption("In your wishlist  "));
+                actions.add(AdvisorUI.caption("In your wishlist  "));
             } else {
                 JButton add = smallButton("+ Add to wishlist", true);
                 add.addActionListener(e -> addToWishlist(msg));
                 actions.add(add);
             }
             if (msg.savedToHistory) {
-                actions.add(UIComponents.caption("  Saved to history"));
+                actions.add(AdvisorUI.caption("  Saved to history"));
             } else {
                 JButton save = smallButton("Save to history", false);
                 save.setToolTipText("Save this analysis to your purchase history");
@@ -405,18 +428,18 @@ public class PurchaseAdvisorPage extends JPanel {
     private JPanel purchaseSummary(PurchaseAnalysis analysis) {
         JPanel box = vertical();
         PaymentOption best = analysis.getRecommendedOption();
-        box.add(UIComponents.caption(analysis.getPurchase().getItemName().toUpperCase(Locale.ROOT)
+        box.add(AdvisorUI.caption(analysis.getPurchase().getItemName().toUpperCase(Locale.ROOT)
                 + "  ·  " + analysis.getPurchase().getCategory().toUpperCase(Locale.ROOT)
                 + "  ·  " + money(analysis.getPurchase().getPrice())));
         String headline = analysis.hasEnoughData() ? verdict(best) + "  ·  " + buyDateText(analysis)
                 : "Can't tell yet  ·  add some expenses first";
-        box.add(UIComponents.label(headline,
-                ThemeManager.HEADING, ThemeManager.TEXT));
+        box.add(AdvisorUI.label(headline,
+                AdvisorTheme.HEADING, AdvisorTheme.TEXT));
         gap(box, 8);
 
         JPanel tiles = narrow
-                ? UIComponents.panel(new GridLayout(analysis.getOptionCount(), 1, 0, 6))
-                : UIComponents.panel(new GridLayout(1, analysis.getOptionCount(), 8, 0));
+                ? AdvisorUI.panel(new GridLayout(analysis.getOptionCount(), 1, 0, 6))
+                : AdvisorUI.panel(new GridLayout(1, analysis.getOptionCount(), 8, 0));
         for (int i = 0; i < analysis.getOptionCount(); i++) {
             tiles.add(optionTile(analysis, i));
         }
@@ -432,34 +455,34 @@ public class PurchaseAdvisorPage extends JPanel {
                 analysis.getMonthlyAvailableFunds());
         boolean best = option == analysis.getRecommendedOption();
 
-        JPanel tile = roundedPanel(new BorderLayout(), ThemeManager.BACKGROUND,
-                best ? ThemeManager.SECONDARY : ThemeManager.BORDER, best ? 2 : 1);
+        JPanel tile = roundedPanel(new BorderLayout(), AdvisorTheme.BACKGROUND,
+                best ? AdvisorTheme.SECONDARY : AdvisorTheme.BORDER, best ? 2 : 1);
         tile.setBorder(new EmptyBorder(8, 10, 8, 10));
         JPanel body = vertical();
 
-        JPanel titleRow = UIComponents.panel(new BorderLayout(6, 0));
-        titleRow.add(UIComponents.label(shortName(option), ThemeManager.BODY.deriveFont(Font.BOLD),
-                ThemeManager.TEXT), BorderLayout.WEST);
+        JPanel titleRow = AdvisorUI.panel(new BorderLayout(6, 0));
+        titleRow.add(AdvisorUI.label(shortName(option), AdvisorTheme.BODY.deriveFont(Font.BOLD),
+                AdvisorTheme.TEXT), BorderLayout.WEST);
         if (best) {
             titleRow.add(badge("Best"), BorderLayout.EAST);
         }
         body.add(titleRow);
         gap(body, 4);
-        body.add(UIComponents.label(tileDetail(option, analysis), ThemeManager.SMALL, ThemeManager.TEXT));
+        body.add(AdvisorUI.label(tileDetail(option, analysis), AdvisorTheme.SMALL, AdvisorTheme.TEXT));
         if (!affordable) {
-            body.add(UIComponents.label("Not affordable now", ThemeManager.SMALL, ThemeManager.DANGER_TEXT));
+            body.add(AdvisorUI.label("Not affordable now", AdvisorTheme.SMALL, AdvisorTheme.DANGER_TEXT));
         }
         if (option.getExtraCost() > 0.01) {
-            body.add(UIComponents.label("+" + money(option.getExtraCost()) + " extra",
-                    ThemeManager.SMALL, ThemeManager.WARNING_TEXT));
+            body.add(AdvisorUI.label("+" + money(option.getExtraCost()) + " extra",
+                    AdvisorTheme.SMALL, AdvisorTheme.WARNING_TEXT));
         }
 
         LocalDate date = analysis.getSurvivalDate(index);
         boolean early = date != null && date.isBefore(YearMonth.now().atEndOfMonth());
         String lasts = date != null ? "Lasts to " + shortDate(date)
                 : analysis.hasEnoughData() ? "Lasts: no limit" : "Lasts: no data yet";
-        body.add(UIComponents.label(lasts, ThemeManager.SMALL,
-                early ? ThemeManager.DANGER_TEXT : ThemeManager.MUTED));
+        body.add(AdvisorUI.label(lasts, AdvisorTheme.SMALL,
+                early ? AdvisorTheme.DANGER_TEXT : AdvisorTheme.MUTED));
         tile.add(body, BorderLayout.NORTH);   // keep text at the top when tiles differ in height
         return tile;
     }
@@ -467,17 +490,17 @@ public class PurchaseAdvisorPage extends JPanel {
     // ================= Wishlist =================
 
     private JPanel wishlistCard() {
-        JPanel card = UIComponents.card(new BorderLayout(0, 10));
+        JPanel card = AdvisorUI.card(new BorderLayout(0, 10));
         if (sideBySide) {
             card.setPreferredSize(new Dimension(WISHLIST_WIDTH, 100));
         }
 
         JPanel head = vertical();
-        JPanel titleRow = UIComponents.panel(new BorderLayout());
-        titleRow.add(UIComponents.heading("My wishlist"), BorderLayout.WEST);
+        JPanel titleRow = AdvisorUI.panel(new BorderLayout());
+        titleRow.add(AdvisorUI.heading("My wishlist"), BorderLayout.WEST);
         JButton addItem = smallButton("+ Add item", true);
         addItem.addActionListener(e -> addItemManually());
-        JPanel addHolder = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        JPanel addHolder = AdvisorUI.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         addHolder.add(addItem);
         titleRow.add(addHolder, BorderLayout.EAST);
         head.add(titleRow);
@@ -485,7 +508,7 @@ public class PurchaseAdvisorPage extends JPanel {
 
         // Three summary tiles (numbers from Java)
         double safe = Double.NaN;
-        JPanel tiles = UIComponents.panel(new GridLayout(1, 3, 6, 0));
+        JPanel tiles = AdvisorUI.panel(new GridLayout(1, 3, 6, 0));
         try {
             safe = analyzer.getSafeToSpendNow();
             tiles.add(statTile("Safe now", Double.isNaN(safe) ? "No data" : moneyShort(safe)));
@@ -493,18 +516,19 @@ public class PurchaseAdvisorPage extends JPanel {
             tiles.add(statTile("Lasts to", compactDate(analyzer.predictSurvivalDate(0))));
             head.add(tiles);
         } catch (InvalidAmountException ex) {
-            head.add(UIComponents.caption(ex.getMessage()));
+            head.add(AdvisorUI.caption(ex.getMessage()));
         }
         if (wishlist.getItemCount() > 1) {
             gap(head, 8);
-            head.add(UIComponents.caption("Sorted by when you can buy"));
+            head.add(AdvisorUI.caption("Sorted by when you can buy"));
         }
         card.add(head, BorderLayout.NORTH);
 
         JPanel list = vertical();
         if (wishlist.getItemCount() == 0) {
+            list.add(centered(AdvisorDecor.icon("key", 72)));
             list.add(message("Your wishlist is empty. Ask Mr. Wise about an item, then tap "
-                    + "\"Add to wishlist\".", ThemeManager.MUTED));
+                    + "\"Add to wishlist\".", AdvisorTheme.MUTED));
         }
         int[] order = priorityOrder();
         for (int rank = 0; rank < order.length; rank++) {
@@ -515,7 +539,7 @@ public class PurchaseAdvisorPage extends JPanel {
         top.add(list, BorderLayout.NORTH);
         card.add(scroll(top), BorderLayout.CENTER);
 
-        JButton plan = UIComponents.button("What should I buy first?");
+        JButton plan = AdvisorUI.button("What should I buy first?");
         plan.setEnabled(!busy);
         plan.addActionListener(e -> ask("What should I buy first?"));
         card.add(plan, BorderLayout.SOUTH);
@@ -538,33 +562,33 @@ public class PurchaseAdvisorPage extends JPanel {
     // Bar colour matches the status pill under it
     private Color progressColor(String status) {
         switch (status) {
-            case "Buy now": return ThemeManager.SUCCESS;
-            case "Instalment": return ThemeManager.SECONDARY;
-            case "Save first": return ThemeManager.WARNING;
-            case "Not yet": return ThemeManager.DANGER;
-            default: return ThemeManager.MUTED;
+            case "Buy now": return AdvisorTheme.SUCCESS;
+            case "Instalment": return AdvisorTheme.SECONDARY;
+            case "Save first": return AdvisorTheme.WARNING;
+            case "Not yet": return AdvisorTheme.DANGER;
+            default: return AdvisorTheme.MUTED;
         }
     }
 
     private JPanel statTile(String label, String value) {
-        JPanel tile = roundedPanel(null, ThemeManager.BACKGROUND, null, 0);
+        JPanel tile = roundedPanel(null, AdvisorTheme.BACKGROUND, null, 0);
         tile.setLayout(new BoxLayout(tile, BoxLayout.Y_AXIS));
         tile.setBorder(new EmptyBorder(6, 8, 6, 8));
-        tile.add(UIComponents.label(label, ThemeManager.SMALL, ThemeManager.MUTED));
-        tile.add(UIComponents.label(value, ThemeManager.SMALL.deriveFont(Font.BOLD), ThemeManager.TEXT));
+        tile.add(AdvisorUI.label(label, AdvisorTheme.SMALL, AdvisorTheme.MUTED));
+        tile.add(AdvisorUI.label(value, AdvisorTheme.SMALL.deriveFont(Font.BOLD), AdvisorTheme.TEXT));
         return tile;
     }
 
     private JPanel wishlistRow(int index, int rank, double safe) {
         WishlistItem item = wishlist.getItem(index);
-        JPanel row = roundedPanel(new BorderLayout(0, 4), ThemeManager.BACKGROUND, null, 0);
+        JPanel row = roundedPanel(new BorderLayout(0, 4), AdvisorTheme.BACKGROUND, null, 0);
         row.setBorder(new EmptyBorder(10, 12, 10, 8));
 
         // Top line: rank + name, small remove button on the right
-        JPanel top = UIComponents.panel(new BorderLayout(8, 0));
-        JLabel name = UIComponents.label("<html><span style='color:" + hex(ThemeManager.MUTED) + "'>#"
+        JPanel top = AdvisorUI.panel(new BorderLayout(8, 0));
+        JLabel name = AdvisorUI.label("<html><span style='color:" + hex(AdvisorTheme.MUTED) + "'>#"
                 + rank + "</span>&nbsp; " + escapeHtml(item.getName()) + "</html>",
-                ThemeManager.BODY.deriveFont(Font.BOLD), ThemeManager.TEXT);
+                AdvisorTheme.BODY.deriveFont(Font.BOLD), AdvisorTheme.TEXT);
         top.add(name, BorderLayout.CENTER);
         JButton remove = iconButton("\u00D7", "Remove " + item.getName());
         remove.addActionListener(e -> removeFromWishlist(index));
@@ -577,7 +601,7 @@ public class PurchaseAdvisorPage extends JPanel {
         if (item.getInstalmentMonths() > 0) {
             price += "  or  " + item.getInstalmentMonths() + " x " + money(item.getInstalmentPayment());
         }
-        info.add(UIComponents.caption(price));
+        info.add(AdvisorUI.caption(price));
         gap(info, 6);
         try {
             PurchaseAnalysis analysis = planner.analyse(item);
@@ -585,21 +609,21 @@ public class PurchaseAdvisorPage extends JPanel {
 
             // Same progress style as the Reports page: label left, amount right, blue bar
             double percent = Math.min(100, safe / item.getPrice() * 100);
-            JPanel progressRow = UIComponents.panel(new BorderLayout(8, 0));
-            progressRow.add(UIComponents.label(status.equals("Buy now") ? "Ready to buy" : "Available now",
-                    ThemeManager.SMALL, ThemeManager.MUTED), BorderLayout.WEST);
-            progressRow.add(UIComponents.label(moneyShort(Math.min(safe, item.getPrice())) + " of "
+            JPanel progressRow = AdvisorUI.panel(new BorderLayout(8, 0));
+            progressRow.add(AdvisorUI.label(status.equals("Buy now") ? "Ready to buy" : "Available now",
+                    AdvisorTheme.SMALL, AdvisorTheme.MUTED), BorderLayout.WEST);
+            progressRow.add(AdvisorUI.label(moneyShort(Math.min(safe, item.getPrice())) + " of "
                     + moneyShort(item.getPrice()) + "  \u00B7  " + Math.round(percent) + "%",
-                    ThemeManager.SMALL, ThemeManager.MUTED), BorderLayout.EAST);
+                    AdvisorTheme.SMALL, AdvisorTheme.MUTED), BorderLayout.EAST);
             info.add(progressRow);
             gap(info, 4);
-            JProgressBar bar = UIComponents.progress(percent, progressColor(status));
+            JProgressBar bar = AdvisorUI.progress(percent, progressColor(status));
             bar.setPreferredSize(new Dimension(100, 9));   // a bit slimmer than Reports (14 px)
             bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 9));
             info.add(bar);
             gap(info, 8);
 
-            JPanel bottom = UIComponents.panel(new BorderLayout(8, 0));
+            JPanel bottom = AdvisorUI.panel(new BorderLayout(8, 0));
             if (status.equals("Save first")) {
                 bottom.add(pill("From " + shortDate(planner.getBuyDate(analysis)), "At Risk"),
                         BorderLayout.WEST);
@@ -614,7 +638,7 @@ public class PurchaseAdvisorPage extends JPanel {
             bottom.add(askButton, BorderLayout.EAST);
             info.add(bottom);
         } catch (InvalidAmountException | InvalidPaymentPlanException ex) {
-            info.add(UIComponents.caption(ex.getMessage()));
+            info.add(AdvisorUI.caption(ex.getMessage()));
         }
         row.add(info, BorderLayout.CENTER);
         return row;
@@ -622,9 +646,9 @@ public class PurchaseAdvisorPage extends JPanel {
 
     // Compact button for lists (primary = filled blue, otherwise light)
     private JButton smallButton(String text, boolean primary) {
-        JButton button = primary ? UIComponents.button(text)
-                : UIComponents.button(text, ThemeManager.companionBackground(), ThemeManager.TEXT);
-        button.setFont(ThemeManager.SMALL);
+        JButton button = primary ? AdvisorUI.button(text)
+                : AdvisorUI.button(text, AdvisorTheme.companionBackground(), AdvisorTheme.TEXT);
+        button.setFont(AdvisorTheme.SMALL);
         button.setBorder(new EmptyBorder(5, 10, 5, 10));
         return button;
     }
@@ -853,10 +877,10 @@ public class PurchaseAdvisorPage extends JPanel {
 
     // "+ Add item": type the details yourself
     private void addItemManually() {
-        JTextField name = UIComponents.input("", 14);
-        JTextField price = UIComponents.input("", 10);
-        JTextField months = UIComponents.input("", 4);
-        JTextField monthly = UIComponents.input("", 8);
+        JTextField name = AdvisorUI.input("", 14);
+        JTextField price = AdvisorUI.input("", 10);
+        JTextField months = AdvisorUI.input("", 4);
+        JTextField monthly = AdvisorUI.input("", 8);
 
         JPanel form = new JPanel(new GridLayout(4, 2, 8, 6));
         form.add(new JLabel("Item name"));
@@ -1083,7 +1107,7 @@ public class PurchaseAdvisorPage extends JPanel {
 
     // Show "Label : value" lines as a two-column list
     private JPanel adviceTable(String advice) {
-        JPanel table = UIComponents.panel(new GridBagLayout());
+        JPanel table = AdvisorUI.panel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
         c.anchor = GridBagConstraints.NORTHWEST;
         c.insets = new Insets(2, 0, 2, 12);
@@ -1098,32 +1122,33 @@ public class PurchaseAdvisorPage extends JPanel {
             c.gridx = 0;
             c.weightx = 0;
             c.fill = GridBagConstraints.NONE;
-            table.add(UIComponents.label(label, ThemeManager.SMALL.deriveFont(Font.BOLD),
-                    ThemeManager.MUTED), c);
+            table.add(AdvisorUI.label(label, AdvisorTheme.SMALL.deriveFont(Font.BOLD),
+                    AdvisorTheme.MUTED), c);
 
             c.gridx = 1;
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
-            table.add(message(value, ThemeManager.TEXT), c);
+            table.add(message(value, AdvisorTheme.TEXT), c);
         }
         return table;
     }
 
     // Coloured pill with custom text (colour taken from a shared status name)
     private JLabel pill(String text, String colourStatus) {
-        JLabel label = UIComponents.status(colourStatus);
+        JLabel label = AdvisorUI.status(colourStatus);
         label.setText("●  " + text);
         return label;
     }
 
     private JScrollPane scroll(JPanel view) {
         JScrollPane pane = new JScrollPane(view);
+        AdvisorDecor.styleScroll(pane);
         pane.setBorder(null);
         pane.setOpaque(false);
         pane.getViewport().setOpaque(false);
         pane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         JScrollBar bar = pane.getVerticalScrollBar();
-        bar.setUI(new ThinScrollBarUI());
+        // The shared Wonderland scrollbar is applied above.
         bar.setOpaque(false);
         bar.setPreferredSize(new Dimension(10, 0));
         bar.setUnitIncrement(18);
@@ -1154,18 +1179,18 @@ public class PurchaseAdvisorPage extends JPanel {
     // Header: "● Online AI · Change key" or "● Offline · Connect AI"
     private JPanel connectionStatus() {
         boolean online = advisor.isOnlineVerified();
-        JPanel row = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        JPanel row = AdvisorUI.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         String state = checkingKey ? "Checking…" : (online ? "Online AI" : "Offline");
-        JLabel tag = UIComponents.label("● " + state,
-                ThemeManager.SMALL, online ? ThemeManager.SUCCESS : ThemeManager.MUTED);
+        JLabel tag = AdvisorUI.label("● " + state,
+                AdvisorTheme.SMALL, online ? AdvisorTheme.SUCCESS : AdvisorTheme.MUTED);
         String reason = advisor.getLastErrorMessage();
         tag.setToolTipText(checkingKey ? "Checking your saved Gemini key"
                 : online ? "Mr. Wise is using Google Gemini"
                 : "Mr. Wise is using offline advice." + (reason.isEmpty() ? "" : " Reason: " + reason));
         row.add(tag);
         row.add(Box.createHorizontalStrut(8));
-        JButton connect = UIComponents.button(advisor.hasOnlineKey() ? "Change key" : "Connect AI",
-                ThemeManager.companionBackground(), ThemeManager.TEXT);
+        JButton connect = AdvisorUI.button(advisor.hasOnlineKey() ? "Change key" : "Connect AI",
+                AdvisorTheme.companionBackground(), AdvisorTheme.TEXT);
         connect.setToolTipText(online ? "Change or remove your Gemini API key"
                 : "Add a Google Gemini API key to use online AI");
         connect.setEnabled(!busy);
@@ -1183,33 +1208,33 @@ public class PurchaseAdvisorPage extends JPanel {
         boolean connected = advisor.hasOnlineKey();     // a key is set (show Disconnect)
         boolean online = advisor.isOnlineVerified();    // and it has worked
 
-        JPanel root = UIComponents.panel(null);
+        JPanel root = AdvisorUI.panel(null);
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
         root.setOpaque(true);
-        root.setBackground(ThemeManager.CARD);
+        root.setBackground(AdvisorTheme.CARD);
         root.setBorder(new EmptyBorder(18, 20, 16, 20));
 
-        root.add(left(UIComponents.label("Connect AI", ThemeManager.HEADING, ThemeManager.TEXT)));
+        root.add(left(AdvisorUI.label("Connect AI", AdvisorTheme.HEADING, AdvisorTheme.TEXT)));
         gap(root, 2);
-        root.add(left(UIComponents.label("<html>Current status: <span style='color:"
-                + hex(online ? ThemeManager.SUCCESS : ThemeManager.MUTED) + "'>● "
+        root.add(left(AdvisorUI.label("<html>Current status: <span style='color:"
+                + hex(online ? AdvisorTheme.SUCCESS : AdvisorTheme.MUTED) + "'>● "
                 + (online ? "Online AI" : "Offline") + "</span> · Supports Google Gemini</html>",
-                ThemeManager.SMALL, ThemeManager.MUTED)));
+                AdvisorTheme.SMALL, AdvisorTheme.MUTED)));
         gap(root, 12);
 
         // Step-by-step guide (from Google AI Studio's own steps)
-        JPanel guide = roundedPanel(null, ThemeManager.BACKGROUND, null, 0);
+        JPanel guide = roundedPanel(null, AdvisorTheme.BACKGROUND, null, 0);
         guide.setLayout(new BoxLayout(guide, BoxLayout.Y_AXIS));
         guide.setBorder(new EmptyBorder(10, 12, 10, 12));
-        guide.add(left(UIComponents.label("How to get a key (about 1 minute)",
-                ThemeManager.SMALL.deriveFont(Font.BOLD), ThemeManager.TEXT)));
+        guide.add(left(AdvisorUI.label("How to get a key (about 1 minute)",
+                AdvisorTheme.SMALL.deriveFont(Font.BOLD), AdvisorTheme.TEXT)));
         gap(guide, 4);
         guide.add(left(dialogText("1. Open Google AI Studio and sign in with your Google account "
                 + "(accept the terms if asked).\n"
                 + "2. Click \"Get API key\", then \"Create API key\".\n"
                 + "3. Choose an existing project or create a new one, then click \"Create key\".\n"
                 + "4. Copy the whole key and paste it below.",
-                ThemeManager.TEXT)));
+                AdvisorTheme.TEXT)));
         gap(guide, 6);
         JButton open = smallButton("Open Google AI Studio ↗", false);
         open.addActionListener(e -> openKeyPage(dialog));
@@ -1217,49 +1242,49 @@ public class PurchaseAdvisorPage extends JPanel {
         gap(guide, 6);
         guide.add(left(dialogText("Free tier available, subject to Google's eligibility and usage "
                 + "limits. On the free tier, Google may use what you send to improve its products.",
-                ThemeManager.MUTED)));
+                AdvisorTheme.MUTED)));
         root.add(left(guide));
         gap(root, 12);
 
         // Key box with Paste and Show
-        root.add(left(UIComponents.label("API key", ThemeManager.SMALL.deriveFont(Font.BOLD),
-                ThemeManager.TEXT)));
+        root.add(left(AdvisorUI.label("API key", AdvisorTheme.SMALL.deriveFont(Font.BOLD),
+                AdvisorTheme.TEXT)));
         gap(root, 4);
         JPasswordField keyField = new JPasswordField(24);
-        keyField.setFont(ThemeManager.BODY);
-        keyField.setForeground(ThemeManager.TEXT);
-        keyField.setCaretColor(ThemeManager.TEXT);
-        keyField.setBackground(ThemeManager.BACKGROUND);
+        keyField.setFont(AdvisorTheme.BODY);
+        keyField.setForeground(AdvisorTheme.TEXT);
+        keyField.setCaretColor(AdvisorTheme.TEXT);
+        keyField.setBackground(AdvisorTheme.BACKGROUND);
         keyField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ThemeManager.BORDER),
+                BorderFactory.createLineBorder(AdvisorTheme.BORDER),
                 new EmptyBorder(7, 9, 7, 9)));
         char hiddenChar = keyField.getEchoChar();
         JButton paste = smallButton("Paste", false);
         JButton show = smallButton("Show", false);
-        JPanel keyRow = UIComponents.panel(new BorderLayout(6, 0));
+        JPanel keyRow = AdvisorUI.panel(new BorderLayout(6, 0));
         keyRow.add(keyField, BorderLayout.CENTER);
-        JPanel keyButtons = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel keyButtons = AdvisorUI.panel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         keyButtons.add(paste);
         keyButtons.add(show);
         keyRow.add(keyButtons, BorderLayout.EAST);
         root.add(left(keyRow));
         gap(root, 6);
 
-        JTextArea result = dialogText(" ", ThemeManager.MUTED);
+        JTextArea result = dialogText(" ", AdvisorTheme.MUTED);
         root.add(left(result));
         gap(root, 6);
 
         JCheckBox remember = new JCheckBox("Remember on this device");
         remember.setSelected(!connected || OnlineAIAdvisor.hasSavedKey());
-        remember.setFont(ThemeManager.SMALL);
-        remember.setForeground(ThemeManager.TEXT);
+        remember.setFont(AdvisorTheme.SMALL);
+        remember.setForeground(AdvisorTheme.TEXT);
         remember.setOpaque(false);
         remember.setToolTipText("Ticked: saved in config.txt on this computer. "
                 + "Unticked: used until you close SpendWise.");
         root.add(left(remember));
         gap(root, 4);
         root.add(left(dialogText("Your questions and money totals are sent to Google Gemini. "
-                + "All calculations stay in SpendWise.", ThemeManager.MUTED)));
+                + "All calculations stay in SpendWise.", AdvisorTheme.MUTED)));
         gap(root, 14);
 
         // Buttons
@@ -1267,13 +1292,13 @@ public class PurchaseAdvisorPage extends JPanel {
         JButton cancel = smallButton("Cancel", false);
         JButton test = smallButton("Test", false);
         JButton save = smallButton("Save and connect", true);
-        JPanel actions = UIComponents.panel(new BorderLayout());
-        JPanel rightButtons = UIComponents.panel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JPanel actions = AdvisorUI.panel(new BorderLayout());
+        JPanel rightButtons = AdvisorUI.panel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         rightButtons.add(cancel);
         rightButtons.add(test);
         rightButtons.add(save);
         if (connected) {
-            JPanel leftButtons = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+            JPanel leftButtons = AdvisorUI.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
             leftButtons.add(disconnect);
             actions.add(leftButtons, BorderLayout.WEST);
         }
@@ -1285,9 +1310,9 @@ public class PurchaseAdvisorPage extends JPanel {
                 Object text = Toolkit.getDefaultToolkit().getSystemClipboard()
                         .getData(DataFlavor.stringFlavor);
                 keyField.setText(OnlineAIAdvisor.cleanKey(String.valueOf(text)));
-                showResult(result, " ", ThemeManager.MUTED);
+                showResult(result, " ", AdvisorTheme.MUTED);
             } catch (Exception ex) {
-                showResult(result, "Nothing to paste. Copy the key first.", ThemeManager.DANGER_TEXT);
+                showResult(result, "Nothing to paste. Copy the key first.", AdvisorTheme.DANGER_TEXT);
             }
         });
         show.addActionListener(e -> {
@@ -1332,7 +1357,7 @@ public class PurchaseAdvisorPage extends JPanel {
         String key = OnlineAIAdvisor.cleanKey(new String(keyField.getPassword()));
         String problem = OnlineAIAdvisor.checkKeyFormat(key);
         if (problem != null) {
-            showResult(result, problem, ThemeManager.DANGER_TEXT);
+            showResult(result, problem, AdvisorTheme.DANGER_TEXT);
             return;
         }
 
@@ -1341,7 +1366,7 @@ public class PurchaseAdvisorPage extends JPanel {
             b.setEnabled(false);
         }
         pressed.setText("Connecting…");
-        showResult(result, "Checking the key with Google Gemini…", ThemeManager.MUTED);
+        showResult(result, "Checking the key with Google Gemini…", AdvisorTheme.MUTED);
         OnlineAIAdvisor online = new OnlineAIAdvisor(key);
 
         new SwingWorker<String, Void>() {
@@ -1373,12 +1398,12 @@ public class PurchaseAdvisorPage extends JPanel {
                 if (error != null) {
                     showResult(result, error + (advisor.hasOnlineKey()
                             ? " Your current key is still being used." : " Mr. Wise stays offline."),
-                            ThemeManager.DANGER_TEXT);
+                            AdvisorTheme.DANGER_TEXT);
                     return;
                 }
                 if (!connect) {
                     showResult(result, "✓ This key works. Click \"Save and connect\" to use it.",
-                            ThemeManager.SUCCESS);
+                            AdvisorTheme.SUCCESS);
                     return;
                 }
                 advisor.connectOnline(online);
@@ -1438,7 +1463,7 @@ public class PurchaseAdvisorPage extends JPanel {
     }
 
     private JTextArea dialogText(String value, Color color) {
-        JTextArea text = message(value, color, ThemeManager.SMALL);
+        JTextArea text = message(value, color, AdvisorTheme.SMALL);
         text.setColumns(36);
         return text;
     }
@@ -1451,8 +1476,8 @@ public class PurchaseAdvisorPage extends JPanel {
     // "Who answered" tag; hover to see the full reason
     private JLabel sourceTag(ChatMessage msg) {
         boolean online = msg.source.startsWith("Online");
-        JLabel tag = UIComponents.label("\u25CF " + (online ? "Online AI" : "Offline"),
-                ThemeManager.SMALL, online ? ThemeManager.SUCCESS : ThemeManager.MUTED);
+        JLabel tag = AdvisorUI.label("\u25CF " + (online ? "Online AI" : "Offline"),
+                AdvisorTheme.SMALL, online ? AdvisorTheme.SUCCESS : AdvisorTheme.MUTED);
         String tip = "Answered by: " + msg.source;
         if (msg.onlineError != null && !msg.onlineError.isEmpty()) {
             tip += ". Online AI unavailable: " + msg.onlineError;
@@ -1473,9 +1498,9 @@ public class PurchaseAdvisorPage extends JPanel {
                 super.paintComponent(g);
             }
         };
-        label.setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
-        label.setForeground(ThemeManager.isDarkMode() ? Color.WHITE : ThemeManager.PRIMARY);
-        label.setBackground(ThemeManager.companionBackground());
+        label.setFont(AdvisorTheme.SMALL.deriveFont(Font.BOLD));
+        label.setForeground(AdvisorTheme.PRIMARY);
+        label.setBackground(AdvisorTheme.companionBackground());
         label.setBorder(new EmptyBorder(1, 8, 1, 8));
         return label;
     }
@@ -1514,7 +1539,7 @@ public class PurchaseAdvisorPage extends JPanel {
                     Graphics2D g2 = (Graphics2D) g.create();
                     g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                             RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(ThemeManager.MUTED);
+                    g2.setColor(AdvisorTheme.MUTED);
                     g2.setFont(getFont());
                     Insets in = getInsets();
                     FontMetrics fm = g2.getFontMetrics();
@@ -1524,7 +1549,7 @@ public class PurchaseAdvisorPage extends JPanel {
                 }
             }
         };
-        JTextField style = UIComponents.input("", 20);   // copy the shared input style
+        JTextField style = AdvisorUI.input("", 20);   // copy the shared input style
         field.setFont(style.getFont());
         field.setForeground(style.getForeground());
         field.setCaretColor(style.getCaretColor());
@@ -1536,8 +1561,8 @@ public class PurchaseAdvisorPage extends JPanel {
     // Small text-only button, e.g. "Ask >"
     private JButton linkButton(String text) {
         JButton button = new JButton(text);
-        button.setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
-        button.setForeground(ThemeManager.isDarkMode() ? ThemeManager.ACCENT : ThemeManager.SECONDARY);
+        button.setFont(AdvisorTheme.SMALL.deriveFont(Font.BOLD));
+        button.setForeground(AdvisorTheme.SECONDARY);
         button.setContentAreaFilled(false);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
@@ -1550,15 +1575,15 @@ public class PurchaseAdvisorPage extends JPanel {
     // Small icon-only button with a tooltip (e.g. remove)
     private JButton iconButton(String symbol, String tooltip) {
         JButton button = linkButton(symbol);
-        button.setFont(ThemeManager.BODY.deriveFont(16f));
-        button.setForeground(ThemeManager.MUTED);
+        button.setFont(AdvisorTheme.BODY.deriveFont(16f));
+        button.setForeground(AdvisorTheme.MUTED);
         button.setToolTipText(tooltip);
         button.getAccessibleContext().setAccessibleName(tooltip);
         return button;
     }
 
     private JPanel centered(JComponent component) {
-        JPanel panel = UIComponents.panel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        JPanel panel = AdvisorUI.panel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         panel.add(component);
         return panel;
     }
@@ -1585,7 +1610,7 @@ public class PurchaseAdvisorPage extends JPanel {
     }
 
     private JPanel vertical() {
-        JPanel p = UIComponents.panel(null);
+        JPanel p = AdvisorUI.panel(null);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         return p;
     }
@@ -1615,7 +1640,7 @@ public class PurchaseAdvisorPage extends JPanel {
     }
 
     private void styleText(JTextArea text, Color color) {
-        text.setFont(ThemeManager.BODY);
+        text.setFont(AdvisorTheme.BODY);
         text.setForeground(color);
         text.setEditable(false);
         text.setOpaque(false);
@@ -1693,46 +1718,6 @@ public class PurchaseAdvisorPage extends JPanel {
         }
     }
 
-    // Thin, theme-coloured scroll bar without arrow buttons
-    private static class ThinScrollBarUI extends javax.swing.plaf.basic.BasicScrollBarUI {
-        @Override
-        protected JButton createDecreaseButton(int orientation) {
-            return emptyButton();
-        }
-
-        @Override
-        protected JButton createIncreaseButton(int orientation) {
-            return emptyButton();
-        }
-
-        private JButton emptyButton() {
-            JButton button = new JButton();
-            Dimension zero = new Dimension(0, 0);
-            button.setPreferredSize(zero);
-            button.setMinimumSize(zero);
-            button.setMaximumSize(zero);
-            return button;
-        }
-
-        @Override
-        protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
-            // transparent track
-        }
-
-        @Override
-        protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
-            if (r.isEmpty() || !scrollbar.isEnabled()) {
-                return;
-            }
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Color base = ThemeManager.SECONDARY;
-            g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(),
-                    isThumbRollover() ? 200 : 130));
-            g2.fillRoundRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 8, 8);
-            g2.dispose();
-        }
-    }
 
     private static class ScrollContent extends JPanel implements Scrollable {
         ScrollContent() { super(new BorderLayout()); setOpaque(false); }

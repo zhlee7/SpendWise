@@ -41,10 +41,7 @@ public class ReportPage extends JPanel {
         content.add(UIComponents.caption(
                 "SPENDWISE  /  REPORTS"));
 
-        content.add(UIComponents.label(
-                "Your finances, in perspective.",
-                ThemeManager.TITLE,
-                ThemeManager.TEXT));
+        content.add(WonderlandDecor.illustratedHeading(new StoryTitle("Your finances, in perspective.", ThemeManager.TITLE.getSize2D()), "Reports", 44));
 
         content.add(UIComponents.caption(
                 "Understand your monthly income and spending."));
@@ -67,6 +64,8 @@ public class ReportPage extends JPanel {
         top.add(content, BorderLayout.NORTH);
 
         JScrollPane scroll = new JScrollPane(top);
+
+        WonderlandDecor.styleScroll(scroll);
 
         scroll.setBorder(null);
         scroll.setOpaque(false);
@@ -165,23 +164,18 @@ public class ReportPage extends JPanel {
         gap(body, 5);
 
         String status;
-        String expression;
 
         if (income == 0 && expenses == 0) {
             status = "No financial activity recorded";
-            expression = "insufficient-data";
 
         } else if (netCashFlow > 0) {
             status = "Monthly Surplus";
-            expression = "success";
 
         } else if (netCashFlow < 0) {
             status = "Monthly Shortfall";
-            expression = "low-balance";
 
         } else {
             status = "Balanced";
-            expression = "on-track";
         }
 
         body.add(white(status, ThemeManager.BODY));
@@ -202,7 +196,7 @@ public class ReportPage extends JPanel {
         card.add(body, BorderLayout.CENTER);
 
         card.add(
-                MascotManager.getMascot(expression, 100),
+                WonderlandDecor.icon("books", 145),
                 BorderLayout.EAST);
 
         return card;
@@ -340,6 +334,8 @@ public class ReportPage extends JPanel {
 
         JScrollPane preview = new JScrollPane(area);
 
+        WonderlandDecor.styleScroll(preview);
+
         preview.setPreferredSize(
                 new Dimension(450, 350));
 
@@ -432,7 +428,7 @@ public class ReportPage extends JPanel {
     private JLabel white(String text, Font font) {
 
         return UIComponents.label(
-                text, font, Color.WHITE);
+                text, font, ThemeManager.heroText());
     }
 
     // Format financial amounts

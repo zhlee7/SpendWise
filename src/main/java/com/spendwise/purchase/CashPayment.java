@@ -45,12 +45,12 @@ public class CashPayment extends PaymentOption {
 
         if (isAffordable(availableSavings, monthlyAvailableFunds)) {
             return String.format(
-                "Affordable. You can pay RM %.2f now and keep RM %.2f in savings.",
+                "Affordable. You can pay RM%,.2f now and keep RM%,.2f in savings.",
                 purchase.getPrice(), availableSavings - purchase.getPrice());
         }
 
         return String.format(
-            "Not affordable. You only have RM %.2f available, RM %.2f short.",
+            "Not affordable. You only have RM%,.2f available, RM%,.2f short.",
             availableSavings, purchase.getPrice() - availableSavings);
     }
 }

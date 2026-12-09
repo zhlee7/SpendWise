@@ -78,7 +78,7 @@ public class SavingsPlan extends PaymentOption {
         }
 
         return String.format(
-            "Save RM %.2f per month for %d month(s) to cover the remaining RM %.2f.",
+            "Save RM%,.2f per month for %d month(s) to cover the remaining RM%,.2f.",
             monthlyAvailableFunds, months, getAmountNeeded(availableSavings));
     }
 }

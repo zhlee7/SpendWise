@@ -91,6 +91,6 @@ public class Purchase {
     // Display purchase information
     @Override
     public String toString() {
-        return String.format("%s (%s) - RM %.2f", itemName, category, price);
+        return String.format("%s (%s) - RM%,.2f", itemName, category, price);
     }
 }

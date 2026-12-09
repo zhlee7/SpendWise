@@ -81,7 +81,7 @@ public class TransactionPage extends JPanel {
         background.setBorder(new EmptyBorder(16, 20, 20, 20));
         JPanel header = vertical();
         header.add(UIComponents.caption("SPENDWISE  /  TRANSACTIONS"));
-        header.add(UIComponents.label("Track every ringgit.", ThemeManager.TITLE, ThemeManager.TEXT));
+        header.add(WonderlandDecor.illustratedHeading(new StoryTitle("Track every ringgit.", ThemeManager.TITLE.getSize2D()), "Transactions", 46));
         header.add(UIComponents.caption("Manage your income and expenses in one place."));
         header.add(Box.createVerticalStrut(14));
         header.add(summary());
@@ -97,9 +97,10 @@ public class TransactionPage extends JPanel {
 
     private JPanel summary() {
         JPanel row = UIComponents.panel(new GridLayout(1, 3, 12, 0));
-        JPanel balance = UIComponents.oceanCard(new BorderLayout(0, 6));
-        balance.add(UIComponents.label("RECORDED BALANCE", ThemeManager.SMALL, Color.WHITE), BorderLayout.NORTH);
-        balance.add(UIComponents.label(money(transactions.getBalance()), ThemeManager.NUMBER, Color.WHITE), BorderLayout.CENTER);
+        JPanel balance = UIComponents.oceanCard(new BorderLayout(0, 4));
+        balance.setBorder(new EmptyBorder(14,15,14,15));
+        balance.add(summaryHeading("RECORDED BALANCE","Budgets",ThemeManager.heroText()), BorderLayout.NORTH);
+        balance.add(UIComponents.fitNumber(money(transactions.getBalance()), ThemeManager.NUMBER, ThemeManager.heroText()), BorderLayout.CENTER);
         row.add(balance);
         row.add(metric("TOTAL INCOME", transactions.getTotalIncome(), ThemeManager.SUCCESS));
         row.add(metric("TOTAL EXPENSES", transactions.getTotalExpenses(), ThemeManager.DANGER_TEXT));
@@ -107,10 +108,19 @@ public class TransactionPage extends JPanel {
     }
 
     private JPanel metric(String title, double amount, Color color) {
-        JPanel card = UIComponents.card(new BorderLayout(0, 6));
-        card.add(UIComponents.caption(title), BorderLayout.NORTH);
-        card.add(UIComponents.label(money(amount), ThemeManager.NUMBER, color), BorderLayout.CENTER);
+        JPanel card = UIComponents.card(new BorderLayout(0, 4),
+                ThemeManager.isDarkMode() ? Color.decode(title.equals("TOTAL INCOME") ? "#E0E9FA" : "#F4E5F3") : ThemeManager.CARD);
+        card.setBorder(new EmptyBorder(14,15,14,15));
+        card.add(summaryHeading(title,title.equals("TOTAL INCOME")?"Savings":"Transactions",ThemeManager.MUTED), BorderLayout.NORTH);
+        card.add(UIComponents.fitNumber(money(amount), ThemeManager.NUMBER, color), BorderLayout.CENTER);
         return card;
+    }
+
+    private JPanel summaryHeading(String title,String art,Color color) {
+        JPanel p=UIComponents.panel(new BorderLayout(5,0));
+        p.add(UIComponents.label(title,ThemeManager.SMALL,color),BorderLayout.CENTER);
+        p.add(WonderlandDecor.icon(art,34),BorderLayout.EAST);
+        return p;
     }
 
     private JPanel transactionCard(String filter, String search) {
@@ -158,6 +168,11 @@ public class TransactionPage extends JPanel {
                     String message = "No matching transactions";
                     int x = Math.max(8, (getWidth() - g2.getFontMetrics().stringWidth(message)) / 2);
                     int y = Math.max(18, getHeight() / 2);
+                    if (getHeight() >= 160) {
+                        Icon art=UIComponents.resourceIcon("/images/mascot/tracking.png",88);
+                        if(art!=null) art.paintIcon(this,g2,(getWidth()-art.getIconWidth())/2,Math.max(4,y-100));
+                        y += 12;
+                    }
                     g2.drawString(message, x, y);
                     g2.dispose();
                 }
@@ -165,8 +180,11 @@ public class TransactionPage extends JPanel {
         };
         sorter = new TableRowSorter<>(model);
         table.setRowSorter(sorter);
+        table.setFillsViewportHeight(true);
         styleTable();
         JScrollPane scroll = new JScrollPane(table);
+        scroll.setColumnHeaderView(table.getTableHeader());
+        WonderlandDecor.styleScroll(scroll);
         scroll.setBorder(BorderFactory.createLineBorder(ThemeManager.BORDER, 1, true));
         scroll.getViewport().setBackground(ThemeManager.CARD);
         scroll.setBackground(ThemeManager.CARD);
@@ -206,7 +224,7 @@ public class TransactionPage extends JPanel {
         String details = "Expenses | " + dashboardMonth + " | " + String.join(", ", dashboardCategories);
         JLabel label = UIComponents.caption("Dashboard filter: " + details);
         label.setToolTipText(details);
-        JButton clear = UIComponents.button("Clear filters");
+        JButton clear = UIComponents.button("Clear filters", ThemeManager.companionBackground(), ThemeManager.TEXT);
         clear.addActionListener(e -> clearDashboardFilter());
         bar.add(label, BorderLayout.CENTER);
         bar.add(clear, BorderLayout.EAST);
@@ -218,8 +236,8 @@ public class TransactionPage extends JPanel {
         table.setFont(ThemeManager.BODY);
         table.setForeground(ThemeManager.TEXT);
         table.setBackground(ThemeManager.CARD);
-        table.setGridColor(ThemeManager.BORDER);
-        table.setSelectionBackground(ThemeManager.isDarkMode() ? Color.decode("#254D80") : Color.decode("#C1DDF3"));
+        table.setGridColor(ThemeManager.isDarkMode() ? Color.decode("#E1DCEC") : Color.decode("#E6DDCC"));
+        table.setSelectionBackground(ThemeManager.isDarkMode() ? Color.decode("#E0E9FA") : Color.decode("#DCE8EF"));
         table.setSelectionForeground(ThemeManager.TEXT);
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(false);
@@ -266,7 +284,7 @@ public class TransactionPage extends JPanel {
         public Component getTableCellRendererComponent(JTable source, Object value, boolean selected, boolean focus, int row, int column) {
             super.getTableCellRendererComponent(source, value, false, false, row, column);
             setOpaque(true);
-            setBackground(ThemeManager.isDarkMode() ? Color.decode("#10243D") : Color.decode("#D5EAF9"));
+            setBackground(ThemeManager.isDarkMode() ? Color.decode("#D1D9F0") : Color.decode("#E8DDC5"));
             setForeground(ThemeManager.MUTED);
             setFont(ThemeManager.SMALL.deriveFont(Font.BOLD));
             setBorder(new EmptyBorder(0, 10, 0, 10));
@@ -326,11 +344,11 @@ public class TransactionPage extends JPanel {
             int modelRow = source.convertRowIndexToModel(row);
             int modelColumn = source.convertColumnIndexToModel(column);
             boolean income = "INCOME".equals(source.getModel().getValueAt(modelRow, 2));
-            Color rowColor = ThemeManager.CARD;
+            Color rowColor = row % 2 == 0 ? ThemeManager.CARD : Color.decode(ThemeManager.isDarkMode() ? "#F0EBF8" : "#F3EDDF");
             if (selected) {
                 rowColor = source.getSelectionBackground();
             } else if (row == hoveredRow) {
-                rowColor = ThemeManager.isDarkMode() ? Color.decode("#203E60") : Color.decode("#D9EBFA");
+                rowColor = ThemeManager.isDarkMode() ? Color.decode("#D1D9F0") : Color.decode("#E4EDF2");
             }
             setBackground(rowColor);
             setForeground(ThemeManager.TEXT);
