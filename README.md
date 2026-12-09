@@ -31,7 +31,7 @@ Developed as part of the **WIX1002 Fundamentals of Programming** group project a
 
 ## System Highlights
 
-- Integrated graphical user interface with light and dark modes.
+- Integrated graphical user interface with two themes: Wonderland and Looking Glass.
 - Alternative Scanner-based console interface.
 - Shared Java backend through `AppContext`.
 - Object-oriented programming with inheritance, encapsulation and polymorphism.
@@ -109,9 +109,9 @@ java -jar target/SpendWise-1.0-SNAPSHOT.jar --help
 
 ### First-Time Setup
 
-When launching the GUI with an empty application state, SpendWise offers the option to load sample financial data.
+The submitted project already includes sample data in the data folder, so SpendWise opens with example transactions, budgets, settings and wishlist items. Click Enter on the welcome page to start.
 
-Select **Yes** to explore the application using sample transactions, budgets, financial settings and wishlist items, or select **No** to begin with your own financial records.
+When SpendWise starts with no saved data, the welcome page offers two choices: Explore with sample data loads example records, and Start fresh begins with your own financial records. Press Esc or click × to close SpendWise from the welcome page.
 
 ## Connecting the AI Assistant
 
