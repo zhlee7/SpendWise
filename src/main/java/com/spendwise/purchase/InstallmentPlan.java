@@ -84,7 +84,7 @@ public class InstallmentPlan extends PaymentOption {
                              double monthlyAvailableFunds) {
 
         String costText = String.format(
-            "RM %.2f x %d months = RM %.2f (RM %.2f extra).",
+            "RM%,.2f x %d months = RM%,.2f (RM%,.2f extra).",
             monthlyPayment, months, calculateTotalCost(), getExtraCost());
 
         if (isAffordable(availableSavings, monthlyAvailableFunds)) {
@@ -93,12 +93,12 @@ public class InstallmentPlan extends PaymentOption {
 
         if (monthlyPayment > availableSavings) {
             return String.format(
-                "Not affordable. %s You need RM %.2f more now for the first payment.",
+                "Not affordable. %s You need RM%,.2f more now for the first payment.",
                 costText, monthlyPayment - availableSavings);
         }
 
         return String.format(
-            "Not affordable. %s Each payment is RM %.2f over your monthly budget.",
+            "Not affordable. %s Each payment is RM%,.2f over your monthly budget.",
             costText, monthlyPayment - monthlyAvailableFunds);
     }
 }

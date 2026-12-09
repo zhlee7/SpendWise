@@ -22,8 +22,10 @@ public class ChatQuestion {
     public static final String GENERAL = "GENERAL";
     public static final String UNCLEAR = "UNCLEAR";   // Mr. Wise asks the user to check the numbers
 
-    // Any decimals are captured, so RM500.999 can be rejected instead of cut to RM500.99
-    private static final String NUMBER = "(\\d[\\d,]*(?:\\.\\d+)?)";
+    // Any decimals are captured, so RM500.999 can be rejected instead of cut to RM500.99.
+    // A comma only counts as part of the number when a digit follows it,
+    // so "RM1800, with..." reads as RM1800 followed by normal punctuation.
+    private static final String NUMBER = "(\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?)";
     private static final int FLAGS = Pattern.CASE_INSENSITIVE;
 
     // 12 x RM210  /  12x210
