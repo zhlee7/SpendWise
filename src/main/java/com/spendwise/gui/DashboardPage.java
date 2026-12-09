@@ -8,7 +8,6 @@ import com.spendwise.transaction.TransactionManager;
 import com.spendwise.transaction.Transaction;
 import java.awt.event.*;
 import java.util.function.BiConsumer;
-import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -139,29 +138,33 @@ public class DashboardPage extends JPanel {
         JPanel card = UIComponents.oceanCard(new GridBagLayout());
         card.setBorder(new EmptyBorder(10, 17, 10, 17));
         JPanel balance = vertical();
-        balance.add(white("Current balance", ThemeManager.HEADING.deriveFont(19f)));
-        balance.add(Box.createVerticalStrut(1));
-        balance.add(UIComponents.fitNumber(money(predictor.getBalance()), ThemeManager.HERO_NUMBER.deriveFont(40f),ThemeManager.heroText()));
-        balance.add(Box.createVerticalStrut(4));
-        balance.add(white("Money runway", ThemeManager.HEADING.deriveFont(19f)));
-        balance.add(UIComponents.fitNumber(daysText(days), ThemeManager.NUMBER.deriveFont(31f), ThemeManager.heroText()));
-        balance.add(Box.createVerticalStrut(1));
-        JPanel statusLine = left(UIComponents.status(status));
-        statusLine.setMaximumSize(new Dimension(Integer.MAX_VALUE, statusLine.getPreferredSize().height));
-        balance.add(statusLine);
-        balance.add(Box.createVerticalStrut(3));
-        JPanel flow = UIComponents.panel(new GridLayout(1, 2, 7, 0));
-        JPanel income = vertical();
-        income.add(UIComponents.fitNumber("ALL-TIME INCOME", ThemeManager.SMALL.deriveFont(10f), ThemeManager.heroText()));
-        income.add(UIComponents.fitNumber(money(transactions.getTotalIncome()), ThemeManager.HEADING.deriveFont(17f), ThemeManager.heroText()));
-        JPanel expenses = vertical();
-        expenses.add(UIComponents.fitNumber("ALL-TIME EXPENSES", ThemeManager.SMALL.deriveFont(10f), ThemeManager.heroText()));
-        expenses.add(UIComponents.fitNumber(money(transactions.getTotalExpenses()), ThemeManager.HEADING.deriveFont(17f), ThemeManager.heroText()));
-        flow.add(income); flow.add(expenses);
-        flow.setMaximumSize(new Dimension(Integer.MAX_VALUE, flow.getPreferredSize().height));
-        balance.add(flow);
-        balance.add(Box.createVerticalStrut(3));
-        balance.add(white("Emergency reserve  " + money(reserve), ThemeManager.SMALL));
+        // Headline: current balance
+        balance.add(white("CURRENT BALANCE", ThemeManager.SMALL.deriveFont(Font.BOLD, 11f)));
+        balance.add(Box.createVerticalStrut(2));
+        balance.add(UIComponents.fitNumber(money(predictor.getBalance()), ThemeManager.HERO_NUMBER.deriveFont(38f), ThemeManager.heroText()));
+        balance.add(Box.createVerticalStrut(10));
+        // Money runway with its status on the same line
+        JPanel runwayHead = UIComponents.panel(new BorderLayout(8, 0));
+        runwayHead.add(white("MONEY RUNWAY", ThemeManager.SMALL.deriveFont(Font.BOLD, 11f)), BorderLayout.WEST);
+        runwayHead.add(UIComponents.status(status), BorderLayout.EAST);
+        runwayHead.setAlignmentX(Component.LEFT_ALIGNMENT);
+        runwayHead.setMaximumSize(new Dimension(Integer.MAX_VALUE, runwayHead.getPreferredSize().height));
+        balance.add(runwayHead);
+        balance.add(Box.createVerticalStrut(2));
+        balance.add(UIComponents.fitNumber(daysText(days), ThemeManager.NUMBER.deriveFont(28f), ThemeManager.heroText()));
+        balance.add(Box.createVerticalStrut(10));
+        // Totals: one label/value per row, values lined up on the right
+        JPanel totals = UIComponents.panel(new GridLayout(3, 1, 0, 3));
+        totals.setBorder(new javax.swing.border.CompoundBorder(
+                new javax.swing.border.MatteBorder(1, 0, 0, 0,
+                        ThemeManager.isDarkMode() ? new Color(161, 169, 192, 160) : new Color(176, 147, 100, 115)),
+                new EmptyBorder(8, 0, 0, 0)));
+        totals.add(totalRow("All-time income", money(transactions.getTotalIncome())));
+        totals.add(totalRow("All-time expenses", money(transactions.getTotalExpenses())));
+        totals.add(totalRow("Emergency reserve", money(reserve)));
+        totals.setAlignmentX(Component.LEFT_ALIGNMENT);
+        totals.setMaximumSize(new Dimension(Integer.MAX_VALUE, totals.getPreferredSize().height));
+        balance.add(totals);
         int balanceHeight = balance.getPreferredSize().height;
         balance.setPreferredSize(new Dimension(260, balanceHeight));
         balance.setMinimumSize(new Dimension(220, balanceHeight));
@@ -194,6 +197,13 @@ public class DashboardPage extends JPanel {
         return card;
     }
 
+    private static JPanel totalRow(String name, String value) {
+        JPanel row = UIComponents.panel(new BorderLayout(8, 0));
+        row.add(white(name, ThemeManager.SMALL.deriveFont(12.5f)), BorderLayout.WEST);
+        row.add(white(value, ThemeManager.HEADING.deriveFont(15f)), BorderLayout.EAST);
+        return row;
+    }
+
     private JPanel metric(String name, String icon, String value) {
         boolean dark=ThemeManager.isDarkMode();
         Color tint=Color.decode(icon.equals("wallet") ? (dark?"#F4E5F3":"#EDE5CB")
@@ -201,12 +211,13 @@ public class DashboardPage extends JPanel {
         JPanel card = UIComponents.card(new BorderLayout(7, 0),tint, .55f);
         card.setBorder(new EmptyBorder(10, 15, 10, 15));
         JPanel words=vertical();
-        words.add(UIComponents.fitNumber(name, ThemeManager.HEADING.deriveFont(18f), ThemeManager.TEXT));
-        words.add(Box.createVerticalStrut(3));
-        words.add(UIComponents.fitNumber(value, ThemeManager.NUMBER.deriveFont(31f), ThemeManager.TEXT));
+        words.add(UIComponents.fitNumber(name, ThemeManager.HEADING.deriveFont(20f), ThemeManager.TEXT));
+        words.add(Box.createVerticalStrut(4));
+        words.add(UIComponents.fitNumber(value, ThemeManager.NUMBER.deriveFont(27f), ThemeManager.TEXT));
         card.add(words,BorderLayout.CENTER);
-        card.add(new JLabel(new MetricIcon(icon)), BorderLayout.WEST);
-        if (icon.equals("trend")) card.add(WonderlandDecor.icon("cup",32),BorderLayout.EAST);
+        JLabel iconLabel = new JLabel(new MetricIcon(icon));
+        iconLabel.setBorder(new EmptyBorder(0, 0, 0, 6));
+        card.add(iconLabel, BorderLayout.WEST);
         return card;
     }
 
@@ -413,32 +424,6 @@ public class DashboardPage extends JPanel {
         }
     }
 
-    private static class CrystalScrollBar extends BasicScrollBarUI {
-        @Override protected JButton createDecreaseButton(int orientation) { return hiddenArrow(); }
-        @Override protected JButton createIncreaseButton(int orientation) { return hiddenArrow(); }
-        private JButton hiddenArrow() {
-            JButton button = new JButton();
-            Dimension zero = new Dimension(0, 0);
-            button.setPreferredSize(zero);
-            button.setMinimumSize(zero);
-            button.setMaximumSize(zero);
-            return button;
-        }
-        @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
-            g.setColor(ThemeManager.BACKGROUND);
-            g.fillRect(r.x, r.y, r.width, r.height);
-        }
-        @Override protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
-            if (r.isEmpty() || !c.isEnabled()) return;
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setPaint(new GradientPaint(r.x, r.y, ThemeManager.ACCENT,
-                    r.x + Math.max(1, r.width), r.y, ThemeManager.SECONDARY));
-            g2.fillRoundRect(r.x+2, r.y+2, Math.max(1,r.width-4), Math.max(1,r.height-4), 8, 8);
-            g2.dispose();
-        }
-    }
-
     private JPanel savingsCard() throws InvalidAmountException {
         JPanel card = UIComponents.card(new BorderLayout(0, 10), ThemeManager.CARD);
         JPanel header = UIComponents.panel(new BorderLayout(8, 0));
@@ -594,9 +579,11 @@ public class DashboardPage extends JPanel {
         JPanel summary = UIComponents.panel(new BorderLayout(10, 0));
         summary.add(MascotManager.getMascot(status, 100), BorderLayout.WEST);
         JPanel words = vertical();
-        JPanel name = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        JPanel name = UIComponents.panel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         name.add(UIComponents.heading("Mr. Wise"));
+        name.add(Box.createHorizontalStrut(7));
         name.add(UIComponents.caption("· Financial Companion"));
+        name.add(Box.createHorizontalStrut(7));
         name.add(UIComponents.status(status));
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
         words.add(name);
@@ -605,6 +592,8 @@ public class DashboardPage extends JPanel {
             if (message != null && !message.isBlank()) { first = message; break; }
         }
         JTextArea advice = text(cleanTip(first), 2);
+        advice.setMargin(new Insets(0, 0, 0, 0));
+        advice.setBorder(null);
         advice.setFont(ThemeManager.HEADING.deriveFont(17f));
         advice.setForeground(ThemeManager.TEXT);
         words.add(advice);
@@ -691,14 +680,16 @@ public class DashboardPage extends JPanel {
     private static class MetricIcon implements Icon {
         private final String type;
         MetricIcon(String type) { this.type = type; }
-        public int getIconWidth() { return 20; }
-        public int getIconHeight() { return 20; }
+        private static final double SCALE = 1.6;   // drawn on a 20 px grid, shown at 32 px
+        public int getIconWidth() { return 32; }
+        public int getIconHeight() { return 32; }
         public void paintIcon(Component c, Graphics g, int x, int y) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.translate(x, y);
+            g2.scale(SCALE, SCALE);
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(ThemeManager.SECONDARY);
-            g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             if (type.equals("wallet")) {
                 g2.drawRoundRect(2, 4, 16, 12, 4, 4);
                 g2.drawRoundRect(12, 8, 6, 5, 2, 2);

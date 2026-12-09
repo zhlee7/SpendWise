@@ -333,18 +333,17 @@ public class PurchaseAdvisorPage extends JPanel {
             welcome.add(centered(AdvisorUI.caption("A little wisdom before your next purchase.")));
             gap(welcome, 14);
             welcome.add(centered(AdvisorUI.caption(CHAT_NOTE)));
-            gap(welcome, 20);
-            welcome.add(composer);
+            // Welcome sits in the middle of the space above; the buttons and text box
+            // stay at the bottom, exactly where they are once the chat starts
             JPanel middle = AdvisorUI.panel(new GridBagLayout());
             GridBagConstraints c = new GridBagConstraints();
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
-            c.insets = new Insets(10, 12, 10, 12);
+            c.insets = new Insets(10, 0, 10, 0);
             middle.add(welcome, c);
             card.add(middle, BorderLayout.CENTER);
-        } else {
-            card.add(composer, BorderLayout.SOUTH);
         }
+        card.add(composer, BorderLayout.SOUTH);
 
         if (!busy) {
             SwingUtilities.invokeLater(() -> input.requestFocusInWindow());
@@ -1719,46 +1718,6 @@ public class PurchaseAdvisorPage extends JPanel {
         }
     }
 
-    // Thin, theme-coloured scroll bar without arrow buttons
-    private static class ThinScrollBarUI extends javax.swing.plaf.basic.BasicScrollBarUI {
-        @Override
-        protected JButton createDecreaseButton(int orientation) {
-            return emptyButton();
-        }
-
-        @Override
-        protected JButton createIncreaseButton(int orientation) {
-            return emptyButton();
-        }
-
-        private JButton emptyButton() {
-            JButton button = new JButton();
-            Dimension zero = new Dimension(0, 0);
-            button.setPreferredSize(zero);
-            button.setMinimumSize(zero);
-            button.setMaximumSize(zero);
-            return button;
-        }
-
-        @Override
-        protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
-            // transparent track
-        }
-
-        @Override
-        protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
-            if (r.isEmpty() || !scrollbar.isEnabled()) {
-                return;
-            }
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Color base = AdvisorTheme.SECONDARY;
-            g2.setColor(new Color(base.getRed(), base.getGreen(), base.getBlue(),
-                    isThumbRollover() ? 200 : 130));
-            g2.fillRoundRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 8, 8);
-            g2.dispose();
-        }
-    }
 
     private static class ScrollContent extends JPanel implements Scrollable {
         ScrollContent() { super(new BorderLayout()); setOpaque(false); }

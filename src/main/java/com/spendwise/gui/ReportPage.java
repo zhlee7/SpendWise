@@ -164,23 +164,18 @@ public class ReportPage extends JPanel {
         gap(body, 5);
 
         String status;
-        String expression;
 
         if (income == 0 && expenses == 0) {
             status = "No financial activity recorded";
-            expression = "insufficient-data";
 
         } else if (netCashFlow > 0) {
             status = "Monthly Surplus";
-            expression = "success";
 
         } else if (netCashFlow < 0) {
             status = "Monthly Shortfall";
-            expression = "low-balance";
 
         } else {
             status = "Balanced";
-            expression = "on-track";
         }
 
         body.add(white(status, ThemeManager.BODY));
