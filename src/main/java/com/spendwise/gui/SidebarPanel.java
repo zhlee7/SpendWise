@@ -11,25 +11,26 @@ import javax.swing.border.EmptyBorder;
  */
 public class SidebarPanel extends JPanel {
     private static final int WIDTH = 240;
-    private static final int BUTTON_HEIGHT = 44;
+    private static final int BUTTON_HEIGHT = 41;
     private final String[] pages;
     private final JButton[] buttons;
+    private final JPanel footer;
 
     public SidebarPanel(String[] pages, String selectedPage,
             ActionListener navigate, ActionListener changeTheme) {
-        super(new BorderLayout(0, 12));
+        super(new BorderLayout(0, 6));
         this.pages = pages.clone();
         buttons = new JButton[pages.length];
-        setBackground(ThemeManager.isDarkMode() ? ThemeManager.SIDEBAR : Color.decode("#D5EAF9"));
+        setBackground(ThemeManager.isDarkMode() ? ThemeManager.SIDEBAR : Color.decode("#F3EBD8"));
         setPreferredSize(new Dimension(WIDTH, 0));
-        setBorder(new EmptyBorder(18, 16, 16, 16));
+        setBorder(new EmptyBorder(13, 14, 10, 14));
 
         JPanel menu = UIComponents.panel(null);
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.add(brand());
-        menu.add(Box.createVerticalStrut(20));
+        menu.add(Box.createVerticalStrut(9));
         menu.add(separator());
-        menu.add(Box.createVerticalStrut(12));
+        menu.add(Box.createVerticalStrut(7));
         menu.add(section("WORKSPACE"));
         menu.add(Box.createVerticalStrut(8));
         for (int i = 0; i < pages.length; i++) {
@@ -39,7 +40,7 @@ public class SidebarPanel extends JPanel {
         }
         menu.add(Box.createVerticalStrut(10));
         menu.add(separator());
-        menu.add(Box.createVerticalStrut(12));
+        menu.add(Box.createVerticalStrut(7));
         menu.add(section("PREFERENCES"));
         menu.add(Box.createVerticalStrut(8));
         for (int i = 0; i < pages.length; i++) {
@@ -48,7 +49,7 @@ public class SidebarPanel extends JPanel {
             }
         }
         JButton mode = UIComponents.navigationButton(
-                ThemeManager.isDarkMode() ? "Switch to Light" : "Switch to Dark",
+                ThemeManager.isDarkMode() ? "Return to Wonderland" : "Enter Looking Glass",
                 new NavIcon(ThemeManager.isDarkMode() ? "Sun" : "Moon"), false);
         styleButton(mode, false);
         sizeButton(mode);
@@ -60,6 +61,7 @@ public class SidebarPanel extends JPanel {
         JPanel top = UIComponents.panel(new BorderLayout());
         top.add(menu, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(top);
+        WonderlandDecor.styleScroll(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
@@ -67,8 +69,13 @@ public class SidebarPanel extends JPanel {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         add(scroll, BorderLayout.CENTER);
 
-        JPanel footer = UIComponents.panel(null);
+        footer = UIComponents.panel(null);
         footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+        JPanel vignette=UIComponents.panel(new FlowLayout(FlowLayout.CENTER,0,0));
+        vignette.add(WonderlandDecor.icon(ThemeManager.isDarkMode() ? "books" : "door", 126));
+        vignette.setMaximumSize(new Dimension(Integer.MAX_VALUE,126));
+        
+        footer.add(vignette);
         footer.add(separator());
         footer.add(Box.createVerticalStrut(10));
         footer.add(UIComponents.label("Don't just track your money.",
@@ -78,44 +85,47 @@ public class SidebarPanel extends JPanel {
         add(footer, BorderLayout.SOUTH);
     }
 
+    @Override public void doLayout() {
+        // The illustration is optional; navigation must remain accessible on short screens.
+        if(footer!=null) footer.setVisible(getHeight()>=650);
+        super.doLayout();
+    }
+
     private Color primaryText() {
-        return ThemeManager.isDarkMode() ? Color.WHITE : ThemeManager.TEXT;
+        return ThemeManager.isDarkMode() ? ThemeManager.TEXT : ThemeManager.TEXT;
     }
 
     private Color secondaryText() {
-        return ThemeManager.isDarkMode() ? ThemeManager.SOFT_BLUE : ThemeManager.MUTED;
+        return ThemeManager.isDarkMode() ? ThemeManager.MUTED : ThemeManager.MUTED;
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (!ThemeManager.isDarkMode()) {
-            Graphics2D p = (Graphics2D) g.create();
-            p.setPaint(new GradientPaint(0, 0, Color.decode("#EFF9FF"),
-                    Math.max(1, getWidth()), Math.max(1, getHeight()), Color.decode("#B4D5EF")));
-            p.fillRect(0, 0, getWidth(), getHeight());
-            p.setColor(Color.decode("#95BAD9"));
-            p.drawLine(getWidth() - 1, 0, getWidth() - 1, getHeight());
-            p.dispose();
+        Graphics2D p = (Graphics2D) g.create();
+        p.setPaint(new GradientPaint(0, 0, Color.decode(ThemeManager.isDarkMode() ? "#D1D9F0" : "#F5EEDC"),
+                Math.max(1, getWidth()), Math.max(1, getHeight()), Color.decode(ThemeManager.isDarkMode() ? "#D1D9F0" : "#F0E6D1")));
+        p.fillRect(0, 0, getWidth(), getHeight());
+        WonderlandDecor.paper(p,getWidth(),getHeight());
+        UIComponents.frostedSurface(p,getWidth(),getHeight(),false);
+        if (footer != null && footer.isVisible()) {
+            WonderlandDecor.edgeFlowers(p, 0, footer.getY() + 105, 100, 145, false);
         }
+        p.setColor(ThemeManager.BORDER);
+        p.drawLine(getWidth()-2,0,getWidth()-2,getHeight());
+        p.drawLine(getWidth()-5,0,getWidth()-5,getHeight());
+        p.dispose();
+    }
+
+    private Icon sidebarIcon(String name) {
+        String path = "/images/wonderland/navigation/" + name + ".png";
+        return ThemeManager.isDarkMode() ? UIComponents.crystalIcon(path, 29)
+                : UIComponents.resourceIcon(path, 29);
     }
 
     private JPanel brand() {
-        JPanel header = UIComponents.panel(new BorderLayout(9, 0));
-        JLabel logo = UIComponents.brandLogo(85);
-        header.add(logo, BorderLayout.WEST);
-        // The logo already contains the wordmark; repeat it only as a readable title.
-        JPanel text = UIComponents.panel(new GridBagLayout());
-        JPanel lines = UIComponents.panel(null);
-        lines.setLayout(new BoxLayout(lines, BoxLayout.Y_AXIS));
-        lines.add(UIComponents.label("SpendWise", ThemeManager.HEADING.deriveFont(16f), primaryText()));
-        lines.add(Box.createVerticalStrut(3));
-        lines.add(UIComponents.label("Personal Finance", ThemeManager.SMALL.deriveFont(10f), secondaryText()));
-        GridBagConstraints c = new GridBagConstraints();
-        c.weightx = 1;
-        c.anchor = GridBagConstraints.WEST;
-        text.add(lines, c);
-        header.add(text, BorderLayout.CENTER);
+        JPanel header = UIComponents.panel(new BorderLayout());
+        header.add(UIComponents.brandLogo(202), BorderLayout.CENTER);
         header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 85));
         return header;
     }
@@ -126,7 +136,7 @@ public class SidebarPanel extends JPanel {
 
     private JSeparator separator() {
         JSeparator line = new JSeparator();
-        line.setForeground(ThemeManager.isDarkMode() ? new Color(41, 65, 91) : Color.decode("#A2C4DF"));
+        line.setForeground(ThemeManager.isDarkMode() ? ThemeManager.BORDER : Color.decode("#B89A60"));
         line.setBackground(line.getForeground());
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
         line.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -134,13 +144,13 @@ public class SidebarPanel extends JPanel {
     }
 
     private void addPage(JPanel menu, int index, ActionListener navigate) {
-        JButton button = UIComponents.navigationButton(pages[index], new NavIcon(pages[index]), false);
+        JButton button = UIComponents.navigationButton(pages[index], sidebarIcon(pages[index]), false);
         button.setActionCommand(pages[index]);
         button.addActionListener(navigate);
         sizeButton(button);
         buttons[index] = button;
         menu.add(button);
-        menu.add(Box.createVerticalStrut(7));
+        menu.add(Box.createVerticalStrut(4));
     }
 
     private void sizeButton(JButton button) {
@@ -154,10 +164,9 @@ public class SidebarPanel extends JPanel {
 
     private void styleButton(JButton button, boolean selected) {
         UIComponents.setNavigationSelected(button, selected);
-        button.setBackground(Color.decode(selected ? "#315D97" :
-                ThemeManager.isDarkMode() ? "#10243D" : "#C6E2F5"));
-        button.setForeground(selected ? Color.WHITE :
-                ThemeManager.isDarkMode() ? ThemeManager.ACCENT : Color.decode("#123454"));
+        button.setBackground(Color.decode(selected ? (ThemeManager.isDarkMode() ? "#7864AC" : "#354E68") :
+                ThemeManager.isDarkMode() ? "#D1D9F0" : "#F3EBD8"));
+        button.setForeground(selected ? Color.WHITE : ThemeManager.TEXT);
     }
 
     public void setSelectedPage(String page) {

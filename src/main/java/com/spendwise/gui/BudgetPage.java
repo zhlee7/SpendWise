@@ -43,7 +43,7 @@ public class BudgetPage extends JPanel {
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(16, 20, 20, 20));
         content.add(UIComponents.caption("SPENDWISE  /  BUDGETS  \u00B7  " + month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
-        content.add(UIComponents.label("Make every ringgit count.", ThemeManager.TITLE, ThemeManager.TEXT));
+        content.add(WonderlandDecor.illustratedHeading(new StoryTitle("Make every ringgit count.", ThemeManager.TITLE.getSize2D()), "Budgets", 42));
         content.add(UIComponents.caption("Set your limits, track your spending and plan ahead."));
         gap(content, 14);
         try {
@@ -71,6 +71,7 @@ public class BudgetPage extends JPanel {
         JPanel top = UIComponents.panel(new BorderLayout());
         top.add(content, BorderLayout.NORTH);
         scroll = new JScrollPane(top);
+        WonderlandDecor.styleScroll(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
@@ -112,6 +113,7 @@ public class BudgetPage extends JPanel {
             body.add(white("Overspent by " + money(budgets.getOverspentAmount(BudgetManager.TOTAL, month)), ThemeManager.BODY));
         }
         card.add(body, BorderLayout.CENTER);
+        card.add(WonderlandDecor.icon("Budgets", 108), BorderLayout.EAST);
         return card;
     }
 
@@ -147,7 +149,8 @@ public class BudgetPage extends JPanel {
         Budget budget = budgets.getBudget(category, month);
         String status = budgets.getBudgetStatus(category, month);
         double spent = budgets.getSpentAmount(category, month);
-        JPanel card = UIComponents.card(new BorderLayout(10, 8));
+        JPanel card = UIComponents.card(new BorderLayout(10, 8),
+                status.equals("Overspent") ? ThemeManager.DANGER_BG : ThemeManager.CARD);
         JPanel header = UIComponents.panel(new BorderLayout());
         header.add(UIComponents.heading(category), BorderLayout.WEST);
         header.add(UIComponents.status(status), BorderLayout.EAST);
@@ -175,7 +178,7 @@ public class BudgetPage extends JPanel {
         edit.addActionListener(e -> editBudget(category));
         actions.add(edit);
         if (budget != null) {
-            JButton remove = UIComponents.button("Remove");
+            JButton remove = UIComponents.button("Remove", ThemeManager.DANGER_BG, ThemeManager.DANGER_TEXT);
             remove.addActionListener(e -> removeBudget(category));
             actions.add(remove);
         }
@@ -292,7 +295,7 @@ public class BudgetPage extends JPanel {
     }
 
     private void gap(JPanel panel, int height) { panel.add(Box.createVerticalStrut(height)); }
-    private JLabel white(String text, Font font) { return UIComponents.label(text, font, Color.WHITE); }
+    private JLabel white(String text, Font font) { return UIComponents.label(text, font, ThemeManager.heroText()); }
     private JTextArea message(String text) {
         JTextArea area = new JTextArea(text);
         area.setFont(ThemeManager.SMALL);

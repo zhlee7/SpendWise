@@ -168,6 +168,9 @@ public class PurchaseHistoryPage extends JPanel {
         createTable();
 
         JScrollPane scroll = new JScrollPane(table);
+        scroll.setColumnHeaderView(table.getTableHeader());
+
+        WonderlandDecor.styleScroll(scroll);
 
         scroll.setBorder(
                 BorderFactory.createLineBorder(
@@ -469,6 +472,8 @@ public class PurchaseHistoryPage extends JPanel {
 
         JScrollPane scroll = new JScrollPane(background);
 
+        WonderlandDecor.styleScroll(scroll);
+
         scroll.setPreferredSize(new Dimension(540, 520));
 
         scroll.setBorder(null);
@@ -506,6 +511,8 @@ public class PurchaseHistoryPage extends JPanel {
         text.setCaretPosition(0);
 
         JScrollPane scroll = new JScrollPane(text);
+
+        WonderlandDecor.styleScroll(scroll);
 
         scroll.setBorder(null);
         scroll.setOpaque(false);
@@ -609,7 +616,7 @@ public class PurchaseHistoryPage extends JPanel {
     private JLabel white(String text, Font font) {
 
         return UIComponents.label(
-                text, font, Color.WHITE);
+                text, font, ThemeManager.heroText());
     }
 
     // Currency formatting

@@ -117,6 +117,7 @@ public class SpendWise {
         SwingUtilities.invokeLater(() -> {
             try {
                 ThemeManager.setDarkMode(false);
+                com.spendwise.gui.WelcomeScreen.showWelcome();
                 offerSampleData(context);
                 MainFrame frame = new MainFrame(context);
 

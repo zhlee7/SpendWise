@@ -45,6 +45,8 @@ public class MainFrame extends JFrame {
                 closeWindow();
             }
         });
+        ImageIcon windowIcon=UIComponents.resourceIcon("/images/mascot/welcome.png",48);
+        if(windowIcon!=null) setIconImage(windowIcon.getImage());
         setSize(1240, 820);
         setMinimumSize(new Dimension(980, 620));
 
@@ -65,11 +67,12 @@ public class MainFrame extends JFrame {
 
     // Build the main application window
     private void rebuildWindow() {
-        JPanel root = new JPanel(new BorderLayout());
+        JPanel root = WonderlandDecor.frame();
         sidebar = new SidebarPanel(pages, selectedPage, e -> showPage(e.getActionCommand()), e -> toggleTheme());
 
         root.add(sidebar, BorderLayout.WEST);
         root.add(content, BorderLayout.CENTER);
+        content.setOpaque(false);
         setContentPane(root);
         showPage(selectedPage);
     }

@@ -45,7 +45,7 @@ public class SavingsPage extends JPanel {
         JPanel content = vertical();
         content.setBorder(new EmptyBorder(16, 20, 20, 20));
         content.add(UIComponents.caption("SPENDWISE  /  SAVINGS  \u00B7  " + YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))));
-        content.add(UIComponents.label("Give your money a purpose.", ThemeManager.TITLE, ThemeManager.TEXT));
+        content.add(WonderlandDecor.illustratedHeading(new StoryTitle("Give your money a purpose.", ThemeManager.TITLE.getSize2D()), "Savings", 42));
         content.add(UIComponents.caption("Plan your monthly savings without touching your emergency reserve."));
         gap(content, 12);
         try {
@@ -70,6 +70,7 @@ public class SavingsPage extends JPanel {
         JPanel top = new ScrollContent();
         top.add(content, BorderLayout.NORTH);
         scroll = new JScrollPane(top);
+        WonderlandDecor.styleScroll(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
@@ -111,6 +112,7 @@ public class SavingsPage extends JPanel {
             details.add(white((difference >= 0 ? "Projected surplus: " : "Projected shortfall: ") + money(Math.abs(difference)), ThemeManager.BODY));
         }
         card.add(details, BorderLayout.CENTER);
+        card.add(WonderlandDecor.mascotScene("save", 132), BorderLayout.EAST);
         JPanel figures = UIComponents.panel(new GridLayout(1, 3, 12, 0));
         figures.add(heroMetric("CURRENT BALANCE", money(predictor.getBalance())));
         figures.add(heroMetric("MONTH-END FORECAST", money(predictor.getProjectedEndMonthBalance())));
@@ -144,7 +146,7 @@ public class SavingsPage extends JPanel {
         save.addActionListener(e -> saveGoal());
         goalInput.addActionListener(e -> saveGoal());
         actions.add(save);
-        JButton clear = UIComponents.button("Clear goal");
+        JButton clear = UIComponents.button("Clear goal", ThemeManager.companionBackground(), ThemeManager.TEXT);
         clear.setEnabled(savings.hasSavingsGoal());
         clear.addActionListener(e -> {
             if (JOptionPane.showConfirmDialog(this, "Clear the monthly savings goal? No transactions will be changed.", "Clear goal", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
@@ -194,7 +196,7 @@ public class SavingsPage extends JPanel {
         String status = savings.getSavingsStatus();
         String expression = status.equals("On Track") ? "goal-achieved" : status;
         JPanel card = UIComponents.card(new BorderLayout(12, 4), ThemeManager.companionBackground());
-        card.add(MascotManager.getMascot(expression, 56), BorderLayout.WEST);
+        card.add(MascotManager.getMascot(expression, 80), BorderLayout.WEST);
         JPanel text = vertical();
         text.add(UIComponents.heading("Mr. Wise · Savings companion"));
         text.add(message(savings.getSavingsTip(), Math.max(2, (int) Math.ceil(savings.getSavingsTip().length() / 68.0))));
@@ -230,7 +232,7 @@ public class SavingsPage extends JPanel {
         return p;
     }
     private void gap(JPanel p, int h) { p.add(Box.createVerticalStrut(h)); }
-    private JLabel white(String text, Font font) { return UIComponents.label(text, font, Color.WHITE); }
+    private JLabel white(String text, Font font) { return UIComponents.label(text, font, ThemeManager.heroText()); }
     private String money(double value) { return Double.isFinite(value) ? String.format(Locale.ROOT, "RM%,.2f", value) : "N/A"; }
     private JTextArea message(String value) {
         return message(value, Math.max(1, (int) Math.ceil(value.length() / 36.0)));

@@ -7,23 +7,23 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Shared Ocean Frost and Deep Ocean palettes.
+ * Shared Daylight and Midnight Wonderland palettes.
  * @author 24231510-sketch
  */
 public class ThemeManager {
-    public static final Color SIDEBAR = Color.decode("#021024");
-    public static final Color PRIMARY = Color.decode("#052659");
-    public static final Color SECONDARY = Color.decode("#5483B3");
-    public static final Color SOFT_BLUE = Color.decode("#7DA0CA");
-    public static final Color ACCENT = Color.decode("#C1E8FF");
-    public static Color BACKGROUND = Color.decode("#DCEFFA");
-    public static Color CARD = Color.decode("#EDF8FF");
-    public static Color TEXT = Color.decode("#123454");
-    public static Color MUTED = Color.decode("#46617E");
-    public static Color BORDER = Color.decode("#A7CBE6");
-    public static Color SUCCESS = Color.decode("#087F69");
-    public static final Color WARNING = Color.decode("#EF8354");
-    public static final Color DANGER = Color.decode("#E54861");
+    public static Color SIDEBAR = Color.decode("#303D43");
+    public static Color PRIMARY = Color.decode("#354E68");
+    public static Color SECONDARY = Color.decode("#57758C");
+    public static Color SOFT_BLUE = Color.decode("#A3B2C4");
+    public static Color ACCENT = Color.decode("#E8D9B7");
+    public static Color BACKGROUND = Color.decode("#F5EEDC");
+    public static Color CARD = Color.decode("#FFFBF5");
+    public static Color TEXT = Color.decode("#3F3023");
+    public static Color MUTED = Color.decode("#756451");
+    public static Color BORDER = Color.decode("#C8BAA3");
+    public static Color SUCCESS = Color.decode("#52754F");
+    public static final Color WARNING = Color.decode("#B58A42");
+    public static final Color DANGER = Color.decode("#B97470");
 
     public static Color WARNING_TEXT = Color.decode("#A64624");
     public static Color DANGER_TEXT = Color.decode("#A7223C");
@@ -36,17 +36,36 @@ public class ThemeManager {
     // Set the palette before creating or rebuilding page components.
     public static void setDarkMode(boolean dark) {
         darkMode = dark;
-        BACKGROUND = Color.decode(dark ? "#0B192D" : "#DCEFFA");
-        CARD = Color.decode(dark ? "#142C48" : "#EDF8FF");
-        TEXT = Color.decode(dark ? "#F0F6FF" : "#123454");
-        MUTED = Color.decode(dark ? "#B2C6DE" : "#46617E");
-        BORDER = Color.decode(dark ? "#314C68" : "#A7CBE6");
-        SUCCESS = Color.decode(dark ? "#91E4C8" : "#087F69");
-        WARNING_TEXT = Color.decode(dark ? "#FFB99B" : "#A64624");
-        DANGER_TEXT = Color.decode(dark ? "#FFACBC" : "#A7223C");
-        WARNING_BG = Color.decode(dark ? "#503023" : "#FFF0E8");
-        DANGER_BG = Color.decode(dark ? "#50283B" : "#FDE9ED");
-        SUCCESS_BG = Color.decode(dark ? "#173D3C" : "#E5F4F0");
+        AdvisorTheme.setDarkMode(dark);
+        SIDEBAR = Color.decode(dark ? "#D1D9F0" : "#303D43");
+        PRIMARY = Color.decode(dark ? "#7864AC" : "#354E68");
+        SECONDARY = Color.decode(dark ? "#66588F" : "#57758C");
+        SOFT_BLUE = Color.decode(dark ? "#91AEDB" : "#A3B2C4");
+        ACCENT = Color.decode(dark ? "#F4E5F3" : "#E8D9B7");
+
+        BACKGROUND = Color.decode(dark ? "#E5DFF2" : "#F5EEDC");
+        CARD = Color.decode(dark ? "#FBF9FF" : "#FFFBF5");
+        TEXT = Color.decode(dark ? "#393252" : "#3F3023");
+        MUTED = Color.decode(dark ? "#59516D" : "#756451");
+        BORDER = Color.decode(dark ? "#A79BC6" : "#C8BAA3");
+        SUCCESS = Color.decode(dark ? "#365F48" : "#52754F");
+        WARNING_TEXT = Color.decode(dark ? "#A64624" : "#A64624");
+        DANGER_TEXT = Color.decode(dark ? "#A7223C" : "#A7223C");
+        WARNING_BG = Color.decode(dark ? "#FFF0E8" : "#FFF0E8");
+        DANGER_BG = Color.decode(dark ? "#FDE9ED" : "#FDE9ED");
+        SUCCESS_BG = Color.decode(dark ? "#E5F4F0" : "#E5F4F0");
+        // Theme native Swing dialogs and their standard controls, including first-run prompts.
+        javax.swing.UIManager.put("OptionPane.background", CARD);
+        javax.swing.UIManager.put("OptionPane.messageForeground", TEXT);
+        javax.swing.UIManager.put("OptionPane.messageFont", BODY);
+        javax.swing.UIManager.put("Panel.background", CARD);
+        javax.swing.UIManager.put("Label.foreground", TEXT);
+        javax.swing.UIManager.put("Button.background", dark ? Color.decode("#E9E1F6") : Color.decode("#EBDDC4"));
+        javax.swing.UIManager.put("Button.foreground", TEXT);
+        javax.swing.UIManager.put("TextField.background", CARD);
+        javax.swing.UIManager.put("TextField.foreground", TEXT);
+        javax.swing.UIManager.put("TextField.caretForeground", TEXT);
+        javax.swing.UIManager.put("OptionPane.questionIcon", UIComponents.resourceIcon("/images/mascot/welcome.png",64));
     }
 
     public static boolean isDarkMode() {
@@ -78,21 +97,23 @@ public class ThemeManager {
         Color color = statusColor(status);
         if (color.equals(WARNING_TEXT)) return WARNING;
         if (color.equals(DANGER_TEXT)) return DANGER;
-        return SECONDARY;
+        return Color.decode("#829A80");
     }
 
     // Frosted card shading and page background, without changing status colours.
     public static Color cardBottom() {
-        return Color.decode(darkMode ? "#142C48" : "#DCEFFC");
+        return Color.decode(darkMode ? "#FBF9FF" : "#FFFBF5");
     }
 
     public static Color pageBottom() {
-        return Color.decode(darkMode ? "#0B192D" : "#AFCFEA");
+        return Color.decode(darkMode ? "#E5DFF2" : "#F0E6D1");
     }
 
     public static Color companionBackground() {
-        return Color.decode(darkMode ? "#254D80" : "#C8DFF2");
+        return Color.decode(darkMode ? "#E0E9FA" : "#DCE8EF");
     }
+
+    public static Color heroText() { return darkMode ? TEXT : Color.decode("#344B60"); }
 
     public static final int GAP = 16;
     public static final int RADIUS = 18;
@@ -119,9 +140,9 @@ public class ThemeManager {
 
     private static final Font INTER_REGULAR = loadFont("Inter-Regular", Font.PLAIN);
     private static final Font INTER_MEDIUM = loadFont("Inter-Medium", Font.PLAIN);
-    private static final Font MANROPE_SEMIBOLD = loadFont("Manrope-SemiBold", Font.BOLD);
-    private static final Font MANROPE_BOLD = loadFont("Manrope-Bold", Font.BOLD);
-    private static final Font MANROPE_EXTRA_BOLD = loadFont("Manrope-ExtraBold", Font.BOLD);
+    private static final Font MANROPE_SEMIBOLD = new Font("Serif", Font.BOLD, 18);
+    private static final Font MANROPE_BOLD = new Font("Serif", Font.BOLD, 18);
+    private static final Font MANROPE_EXTRA_BOLD = new Font("Serif", Font.BOLD, 18);
 
     public static final Font BODY = INTER_REGULAR.deriveFont(14f);
     public static final Font SMALL = INTER_REGULAR.deriveFont(12f);
@@ -131,13 +152,13 @@ public class ThemeManager {
     public static final Font NUMBER = MANROPE_EXTRA_BOLD.deriveFont(30f);
     public static final Font HERO_NUMBER = MANROPE_EXTRA_BOLD.deriveFont(40f);
 
-    // Five distinct shades of blue for the spending chart and its legend.
+    // Five distinct category colours for the spending chart and its legend.
     public static Color[] getChartColors() {
         if (darkMode) {
-            return new Color[]{Color.decode("#3267B2"), Color.decode("#508DD0"),
-                Color.decode("#80B8E9"), Color.decode("#ACD6F6"), Color.decode("#E0F5FF")};
+            return new Color[]{Color.decode("#9383C6"), Color.decode("#C58FAE"),
+                Color.decode("#91AEDB"), Color.decode("#66588F"), Color.decode("#B7A4D4")};
         }
-        return new Color[]{Color.decode("#052659"), Color.decode("#315D97"),
-            Color.decode("#5483B3"), Color.decode("#7DA0CA"), Color.decode("#B0D9F4")};
+        return new Color[]{Color.decode("#849375"), Color.decode("#B98287"),
+            Color.decode("#7893AA"), Color.decode("#BDA16B"), Color.decode("#B7A9C2")};
     }
 }
